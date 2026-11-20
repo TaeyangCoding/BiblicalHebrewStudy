@@ -1,0 +1,266 @@
+// !$*UTF8*$!
+{
+	"archiveVersion" = "1";
+	"classes" = {
+	};
+	"objectVersion" = "56";
+	"objects" = {
+		"000000000000000000000020" = {
+			"isa" = "PBXFileReference";
+			"path" = "Fonts";
+			"lastKnownFileType" = "folder";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000021" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000020";
+		};
+		"000000000000000000000022" = {
+			"isa" = "PBXResourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"runOnlyForDeploymentPostprocessing" = "0";
+			"files" = ("000000000000000000000021");
+		};
+		"00000000000000000000001E" = {
+			"isa" = "PBXFileReference";
+			"path" = "StudyScreens.swift";
+			"lastKnownFileType" = "sourcecode.swift";
+			"sourceTree" = "<group>";
+		};
+		"00000000000000000000001F" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "00000000000000000000001E";
+		};
+		"00000000000000000000001C" = {
+			"isa" = "PBXFileReference";
+			"path" = "Curriculum.swift";
+			"lastKnownFileType" = "sourcecode.swift";
+			"sourceTree" = "<group>";
+		};
+		"00000000000000000000001D" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "00000000000000000000001C";
+		};
+		"000000000000000000000001" = {
+			"isa" = "PBXFileReference";
+			"path" = "BiblicalHebrewStudyApp.swift";
+			"lastKnownFileType" = "sourcecode.swift";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000002" = {
+			"isa" = "PBXFileReference";
+			"path" = "Lessons.swift";
+			"lastKnownFileType" = "sourcecode.swift";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000003" = {
+			"isa" = "PBXFileReference";
+			"path" = "StudyFlowTests.swift";
+			"lastKnownFileType" = "sourcecode.swift";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000004" = {
+			"isa" = "PBXFileReference";
+			"path" = "BiblicalHebrewStudy.app";
+			"explicitFileType" = "wrapper.application";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+			"includeInIndex" = "0";
+		};
+		"000000000000000000000005" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"GENERATE_INFOPLIST_FILE" = "YES";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"SWIFT_VERSION" = "5.0";
+				"TARGETED_DEVICE_FAMILY" = "1";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "17.0";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "com.taeyangcoding.biblicalhebrewstudy";
+				"INFOPLIST_KEY_CFBundleDisplayName" = "성서 히브리어";
+				"INFOPLIST_KEY_UILaunchScreen_Generation" = "YES";
+				"MARKETING_VERSION" = "0.1.0";
+				"CURRENT_PROJECT_VERSION" = "1";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf";
+			};
+		};
+		"000000000000000000000006" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"GENERATE_INFOPLIST_FILE" = "YES";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"SWIFT_VERSION" = "5.0";
+				"TARGETED_DEVICE_FAMILY" = "1";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "17.0";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "com.taeyangcoding.biblicalhebrewstudy";
+				"INFOPLIST_KEY_CFBundleDisplayName" = "성서 히브리어";
+				"INFOPLIST_KEY_UILaunchScreen_Generation" = "YES";
+				"MARKETING_VERSION" = "0.1.0";
+				"CURRENT_PROJECT_VERSION" = "1";
+			};
+		};
+		"000000000000000000000007" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("000000000000000000000005", "000000000000000000000006");
+			"defaultConfigurationName" = "Debug";
+			"defaultConfigurationIsVisible" = "0";
+		};
+		"000000000000000000000008" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000001";
+		};
+		"000000000000000000000009" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000002";
+		};
+		"00000000000000000000000A" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"runOnlyForDeploymentPostprocessing" = "0";
+			"files" = ("000000000000000000000008", "000000000000000000000009", "00000000000000000000001D", "00000000000000000000001F");
+		};
+		"00000000000000000000000B" = {
+			"isa" = "PBXNativeTarget";
+			"name" = "BiblicalHebrewStudy";
+			"productName" = "BiblicalHebrewStudy";
+			"productReference" = "000000000000000000000004";
+			"productType" = "com.apple.product-type.application";
+			"buildConfigurationList" = "000000000000000000000007";
+			"buildPhases" = ("00000000000000000000000A", "000000000000000000000022");
+			"dependencies" = ();
+			"buildRules" = ();
+		};
+		"00000000000000000000000C" = {
+			"isa" = "PBXTargetDependency";
+			"target" = "00000000000000000000000B";
+		};
+		"00000000000000000000000D" = {
+			"isa" = "PBXFileReference";
+			"path" = "BiblicalHebrewStudyUITests.xctest";
+			"explicitFileType" = "wrapper.cfbundle";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+			"includeInIndex" = "0";
+		};
+		"00000000000000000000000E" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"GENERATE_INFOPLIST_FILE" = "YES";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"SWIFT_VERSION" = "5.0";
+				"TARGETED_DEVICE_FAMILY" = "1";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "17.0";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "com.taeyangcoding.biblicalhebrewstudy.uitests";
+				"TEST_TARGET_NAME" = "BiblicalHebrewStudy";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf";
+			};
+		};
+		"00000000000000000000000F" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"GENERATE_INFOPLIST_FILE" = "YES";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"SWIFT_VERSION" = "5.0";
+				"TARGETED_DEVICE_FAMILY" = "1";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "17.0";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "com.taeyangcoding.biblicalhebrewstudy.uitests";
+				"TEST_TARGET_NAME" = "BiblicalHebrewStudy";
+			};
+		};
+		"000000000000000000000010" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("00000000000000000000000E", "00000000000000000000000F");
+			"defaultConfigurationName" = "Debug";
+			"defaultConfigurationIsVisible" = "0";
+		};
+		"000000000000000000000011" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000003";
+		};
+		"000000000000000000000012" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"runOnlyForDeploymentPostprocessing" = "0";
+			"files" = ("000000000000000000000011");
+		};
+		"000000000000000000000013" = {
+			"isa" = "PBXNativeTarget";
+			"name" = "BiblicalHebrewStudyUITests";
+			"productName" = "BiblicalHebrewStudyUITests";
+			"productReference" = "00000000000000000000000D";
+			"productType" = "com.apple.product-type.bundle.ui-testing";
+			"buildConfigurationList" = "000000000000000000000010";
+			"buildPhases" = ("000000000000000000000012");
+			"dependencies" = ("00000000000000000000000C");
+			"buildRules" = ();
+		};
+		"000000000000000000000014" = {
+			"isa" = "PBXGroup";
+			"children" = ("000000000000000000000004", "00000000000000000000000D");
+			"sourceTree" = "<group>";
+			"name" = "Products";
+		};
+		"000000000000000000000015" = {
+			"isa" = "PBXGroup";
+			"children" = ("000000000000000000000001", "000000000000000000000002", "00000000000000000000001C", "00000000000000000000001E", "000000000000000000000020");
+			"sourceTree" = "<group>";
+			"path" = "App";
+		};
+		"000000000000000000000016" = {
+			"isa" = "PBXGroup";
+			"children" = ("000000000000000000000003");
+			"sourceTree" = "<group>";
+			"path" = "Tests";
+		};
+		"000000000000000000000017" = {
+			"isa" = "PBXGroup";
+			"children" = ("000000000000000000000015", "000000000000000000000016", "000000000000000000000014");
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000018" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf";
+			};
+		};
+		"000000000000000000000019" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+			};
+		};
+		"00000000000000000000001A" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("000000000000000000000018", "000000000000000000000019");
+			"defaultConfigurationName" = "Debug";
+			"defaultConfigurationIsVisible" = "0";
+		};
+		"00000000000000000000001B" = {
+			"isa" = "PBXProject";
+			"mainGroup" = "000000000000000000000017";
+			"productRefGroup" = "000000000000000000000014";
+			"targets" = ("00000000000000000000000B", "000000000000000000000013");
+			"buildConfigurationList" = "00000000000000000000001A";
+			"compatibilityVersion" = "Xcode 14.0";
+			"developmentRegion" = "ko";
+			"knownRegions" = ("ko", "en", "Base");
+			"projectDirPath" = "";
+			"projectRoot" = "";
+			"attributes" = {
+				"TargetAttributes" = {
+					"000000000000000000000013" = {
+						"TestTargetID" = "00000000000000000000000B";
+					};
+				};
+			};
+		};
+	};
+	"rootObject" = "00000000000000000000001B";
+}

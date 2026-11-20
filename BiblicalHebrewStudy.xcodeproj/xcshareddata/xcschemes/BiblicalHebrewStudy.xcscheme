@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scheme version="1.7">
+  <BuildAction parallelizeBuildables="NO" buildImplicitDependencies="YES">
+    <BuildActionEntries>
+      <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="00000000000000000000000B" BuildableName="BiblicalHebrewStudy.app" BlueprintName="BiblicalHebrewStudy" ReferencedContainer="container:BiblicalHebrewStudy.xcodeproj"/></BuildActionEntry>
+    </BuildActionEntries>
+  </BuildAction>
+  <TestAction buildConfiguration="Debug" shouldUseLaunchSchemeArgsEnv="YES">
+    <Testables><TestableReference skipped="NO" parallelizable="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="000000000000000000000013" BuildableName="BiblicalHebrewStudyUITests.xctest" BlueprintName="BiblicalHebrewStudyUITests" ReferencedContainer="container:BiblicalHebrewStudy.xcodeproj"/></TestableReference></Testables>
+  </TestAction>
+  <LaunchAction buildConfiguration="Debug" launchStyle="0">
+    <BuildableProductRunnable runnableDebuggingMode="0"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="00000000000000000000000B" BuildableName="BiblicalHebrewStudy.app" BlueprintName="BiblicalHebrewStudy" ReferencedContainer="container:BiblicalHebrewStudy.xcodeproj"/></BuildableProductRunnable>
+  </LaunchAction>
+</Scheme>
