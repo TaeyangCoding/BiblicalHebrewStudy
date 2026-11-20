@@ -1,0 +1,101 @@
+import XCTest
+
+final class VocabularyFlowTests: XCTestCase {
+    @MainActor
+    func testListPracticeReviewAndPersistence() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["STUDY_TEST_DEFAULTS"] = "VocabularyFlowTests.\(UUID().uuidString)"
+        app.launch()
+
+        try reveal("vocabulary-link", in: app).tap()
+        try reveal("vocabulary-filter-mine", in: app).tap()
+        XCTAssertTrue(element("vocabulary-empty", in: app).waitForExistence(timeout: 5))
+        try reveal("vocabulary-filter-basic", in: app).tap()
+        XCTAssertTrue(app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "vocabulary-row-"))
+            .firstMatch.waitForExistence(timeout: 5))
+
+        attachScreenshot(of: app, named: "기본 단어 목록")
+        try reveal("vocabulary-review", in: app).tap()
+        XCTAssertTrue(element("vocabulary-review-empty", in: app).waitForExistence(timeout: 5))
+        try goBack(in: app)
+
+        try reveal("vocabulary-practice", in: app).tap()
+        let remembered = try grade(in: app, with: "vocabulary-known")
+        let needsPractice = try grade(in: app, with: "vocabulary-again")
+        XCTAssertNotEqual(remembered, needsPractice)
+        try goBack(in: app)
+
+        try reveal("vocabulary-review", in: app).tap()
+        try reveal("vocabulary-review-start", in: app).tap()
+        let firstReview = try grade(in: app, with: "vocabulary-known")
+        let secondReview = try grade(in: app, with: "vocabulary-again")
+        XCTAssertEqual(firstReview, needsPractice)
+        XCTAssertEqual(secondReview, remembered)
+        XCTAssertTrue(element("vocabulary-session-complete", in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(element("vocabulary-summary-studied", in: app).label.contains("2"))
+        XCTAssertTrue(element("vocabulary-summary-remembered", in: app).label.contains("1"))
+        XCTAssertTrue(element("vocabulary-summary-again", in: app).label.contains("1"))
+        attachScreenshot(of: app, named: "복습 결과")
+        try reveal("vocabulary-summary-done", in: app).tap()
+        XCTAssertTrue(element("vocabulary-review-start", in: app).waitForExistence(timeout: 5))
+
+        app.terminate()
+        app.launch()
+        try reveal("vocabulary-link", in: app).tap()
+        try reveal("vocabulary-review", in: app).tap()
+        try reveal("vocabulary-review-start", in: app).tap()
+        let card = element("vocabulary-session-word", in: app)
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertEqual(card.label, remembered)
+    }
+
+    @MainActor
+    private func grade(in app: XCUIApplication, with identifier: String) throws -> String {
+        let card = element("vocabulary-session-word", in: app)
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        let hebrew = card.label
+        let gradeButton = element(identifier, in: app)
+        let meaning = element("vocabulary-session-meaning", in: app)
+        XCTAssertFalse(meaning.exists)
+        XCTAssertFalse(gradeButton.exists && gradeButton.isEnabled)
+        try reveal("vocabulary-reveal", in: app).tap()
+        XCTAssertTrue(meaning.waitForExistence(timeout: 5))
+        try reveal(identifier, in: app).tap()
+        return hebrew
+    }
+
+    @MainActor
+    private func goBack(in app: XCUIApplication) throws {
+        let close = element("vocabulary-session-close", in: app)
+        if close.isHittable {
+            close.tap()
+            return
+        }
+        let back = app.navigationBars.buttons.firstMatch
+        _ = try XCTUnwrap(back.isHittable ? back : nil, "No visible back button")
+        back.tap()
+    }
+
+    @MainActor
+    private func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    @MainActor
+    private func attachScreenshot(of app: XCUIApplication, named name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    @MainActor
+    private func reveal(_ identifier: String, in app: XCUIApplication) throws -> XCUIElement {
+        let target = element(identifier, in: app)
+        for _ in 0..<5 where !target.isHittable {
+            app.swipeUp()
+        }
+        return try XCTUnwrap(target.isHittable ? target : nil, "Element is not hittable: \(identifier)")
+    }
+}

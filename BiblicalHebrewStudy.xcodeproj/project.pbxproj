@@ -5,6 +5,46 @@
 	};
 	"objectVersion" = "56";
 	"objects" = {
+		"000000000000000000000023" = {
+			"isa" = "PBXFileReference";
+			"path" = "VocabularyStore.swift";
+			"lastKnownFileType" = "sourcecode.swift";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000024" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000023";
+		};
+		"000000000000000000000025" = {
+			"isa" = "PBXFileReference";
+			"path" = "VocabularyScreens.swift";
+			"lastKnownFileType" = "sourcecode.swift";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000026" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000025";
+		};
+		"000000000000000000000027" = {
+			"isa" = "PBXFileReference";
+			"path" = "VocabularyData.swift";
+			"lastKnownFileType" = "sourcecode.swift";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000028" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000027";
+		};
+		"000000000000000000000029" = {
+			"isa" = "PBXFileReference";
+			"path" = "VocabularyFlowTests.swift";
+			"lastKnownFileType" = "sourcecode.swift";
+			"sourceTree" = "<group>";
+		};
+		"00000000000000000000002A" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000029";
+		};
 		"000000000000000000000020" = {
 			"isa" = "PBXFileReference";
 			"path" = "Fonts";
@@ -119,7 +159,7 @@
 			"isa" = "PBXSourcesBuildPhase";
 			"buildActionMask" = "2147483647";
 			"runOnlyForDeploymentPostprocessing" = "0";
-			"files" = ("000000000000000000000008", "000000000000000000000009", "00000000000000000000001D", "00000000000000000000001F");
+			"files" = ("000000000000000000000008", "000000000000000000000009", "00000000000000000000001D", "00000000000000000000001F", "000000000000000000000024", "000000000000000000000026", "000000000000000000000028");
 		};
 		"00000000000000000000000B" = {
 			"isa" = "PBXNativeTarget";
@@ -185,7 +225,7 @@
 			"isa" = "PBXSourcesBuildPhase";
 			"buildActionMask" = "2147483647";
 			"runOnlyForDeploymentPostprocessing" = "0";
-			"files" = ("000000000000000000000011");
+			"files" = ("000000000000000000000011", "00000000000000000000002A");
 		};
 		"000000000000000000000013" = {
 			"isa" = "PBXNativeTarget";
@@ -206,13 +246,13 @@
 		};
 		"000000000000000000000015" = {
 			"isa" = "PBXGroup";
-			"children" = ("000000000000000000000001", "000000000000000000000002", "00000000000000000000001C", "00000000000000000000001E", "000000000000000000000020");
+			"children" = ("000000000000000000000001", "000000000000000000000002", "00000000000000000000001C", "00000000000000000000001E", "000000000000000000000020", "000000000000000000000023", "000000000000000000000025", "000000000000000000000027");
 			"sourceTree" = "<group>";
 			"path" = "App";
 		};
 		"000000000000000000000016" = {
 			"isa" = "PBXGroup";
-			"children" = ("000000000000000000000003");
+			"children" = ("000000000000000000000003", "000000000000000000000029");
 			"sourceTree" = "<group>";
 			"path" = "Tests";
 		};

@@ -39,6 +39,26 @@ struct HomeScreen: View {
 
             ExampleCard(example: .openingVerse, home: true)
 
+            NavigationLink(value: StudyRoute.vocabulary) {
+                HStack(spacing: 12) {
+                    Image(systemName: "character.book.closed")
+                        .foregroundStyle(StudyColor.accent)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("단어 학습").font(.headline)
+                        Text("단어 목록 보기").font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
+                .studyCard()
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("vocabulary-link")
+
             NavigationLink(value: StudyRoute.history) {
                 Label("학습 기록", systemImage: "clock.arrow.circlepath")
                     .font(.headline)

@@ -63,6 +63,46 @@ final class StudyFlowTests: XCTestCase {
     }
 
     @MainActor
+    func testEveryAvailableChapterCompletesAndPersists() throws {
+        let chapters = [
+            (1, [1, 0, 2]), (2, [1, 0, 2]), (3, [2, 0, 1]),
+            (4, [0, 1, 2]), (5, [1, 2, 0]), (6, [0, 2, 1]),
+            (7, [1, 2, 0]), (8, [2, 0, 1]), (9, [1, 2, 0]),
+            (10, [2, 0, 1]), (11, [0, 2, 1])
+        ]
+        let app = launchIsolatedApp()
+        try reveal(element("catalog-link", in: app), in: app).tap()
+
+        for (chapter, answers) in chapters {
+            try XCTContext.runActivity(named: "\(chapter)장 예문과 문제 풀이") { _ in
+                try reveal(element("chapter-\(chapter)", in: app), in: app).tap()
+                let example = try reveal(element("example-text", in: app), in: app)
+                XCTAssertTrue(example.label.unicodeScalars.contains { (0x05D0...0x05EA).contains($0.value) })
+
+                try reveal(element("start-practice", in: app), in: app).tap()
+                for answer in answers {
+                    try reveal(element("option-\(answer)", in: app), in: app).tap()
+                    try reveal(element("submit-answer", in: app), in: app).tap()
+                }
+
+                let score = element("result-score", in: app)
+                XCTAssertTrue(score.waitForExistence(timeout: 5))
+                XCTAssertEqual(score.label.replacingOccurrences(of: " ", with: ""), "3/3")
+                app.navigationBars.buttons.firstMatch.tap()
+                app.navigationBars.buttons.firstMatch.tap()
+            }
+        }
+
+        app.terminate()
+        app.launch()
+        try reveal(element("history-link", in: app), in: app).tap()
+        for (chapter, _) in chapters.reversed() {
+            let attempt = try reveal(element("attempt-\(chapter)", in: app), in: app)
+            XCTAssertTrue(attempt.label.replacingOccurrences(of: " ", with: "").contains("3/3"))
+        }
+    }
+
+    @MainActor
     private func launchIsolatedApp() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["STUDY_TEST_DEFAULTS"] = "StudyFlowTests.\(UUID().uuidString)"

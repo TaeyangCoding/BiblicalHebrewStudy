@@ -39,6 +39,7 @@ enum StudyRoute: Hashable {
     case chapter(Chapter.ID)
     case practice(Chapter.ID)
     case results(Attempt)
+    case vocabulary
     case history
 }
 
@@ -77,6 +78,8 @@ struct StudyView: View {
                                 path = [.history]
                             })
                         }
+                    case .vocabulary:
+                        VocabularyScreen()
                     case .history:
                         HistoryScreen(attempts: attempts)
                     }
