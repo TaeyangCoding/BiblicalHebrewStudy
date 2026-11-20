@@ -9,8 +9,7 @@ final class StudyFlowTests: XCTestCase {
         XCTAssertTrue(verse.label.contains("הַשָּׁמַיִם"))
 
         let copy = element("copy-home", in: app)
-        try reveal(copy, in: app)
-        copy.tap()
+        try reveal(copy, in: app).tap()
         XCTAssertTrue(copy.label.contains("복사됨"))
         attachScreenshot(of: app, named: "홈 · 창세기 본문")
 
@@ -38,6 +37,12 @@ final class StudyFlowTests: XCTestCase {
         try reveal(element("attempt-1", in: app), in: app).tap()
         XCTAssertTrue(score.waitForExistence(timeout: 5))
         XCTAssertTrue(score.label.replacingOccurrences(of: " ", with: "").contains("2/3"))
+
+        app.terminate()
+        let freshApp = launchIsolatedApp()
+        try reveal(element("history-link", in: freshApp), in: freshApp).tap()
+        XCTAssertTrue(freshApp.staticTexts["아직 공부한 주제가 없습니다"].waitForExistence(timeout: 5))
+        XCTAssertFalse(element("attempt-1", in: freshApp).exists)
     }
 
     @MainActor

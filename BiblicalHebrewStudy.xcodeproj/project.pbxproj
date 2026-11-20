@@ -78,6 +78,7 @@
 				"PRODUCT_BUNDLE_IDENTIFIER" = "com.taeyangcoding.biblicalhebrewstudy";
 				"INFOPLIST_KEY_CFBundleDisplayName" = "성서 히브리어";
 				"INFOPLIST_KEY_UILaunchScreen_Generation" = "YES";
+				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "$(inherited) DEBUG";
 				"MARKETING_VERSION" = "0.1.0";
 				"CURRENT_PROJECT_VERSION" = "1";
 				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
