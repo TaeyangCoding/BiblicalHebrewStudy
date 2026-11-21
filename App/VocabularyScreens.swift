@@ -2,10 +2,23 @@ import SwiftUI
 
 struct VocabularyScreen: View {
     @AppStorage("vocabularyProgressV1") private var storedProgress = Data()
+    @AppStorage("personalVocabularyV1") private var storedPersonalVocabulary = Data()
     @State private var filter = VocabularyFilter.all
+    @State private var showingPhotoImport = false
+    @State private var wordBeingEdited: VocabularyWord?
+    @State private var wordBeingDeleted: VocabularyWord?
+    @State private var notice: String?
+
+    private var personalVocabulary: PersonalVocabulary {
+        PersonalVocabulary(storage: storedPersonalVocabulary)
+    }
 
     private var words: [VocabularyWord] {
-        filter == .mine ? [] : VocabularyWord.starterWords
+        switch filter {
+        case .all: VocabularyWord.starterWords + personalVocabulary.words
+        case .basic: VocabularyWord.starterWords
+        case .mine: personalVocabulary.words
+        }
     }
 
     var body: some View {
@@ -19,6 +32,7 @@ struct VocabularyScreen: View {
                     ForEach(VocabularyFilter.allCases) { item in
                         Button {
                             filter = item
+                            notice = nil
                         } label: {
                             Text(item.label)
                                 .font(.subheadline.weight(.semibold))
@@ -42,27 +56,116 @@ struct VocabularyScreen: View {
                 .background(StudyColor.line, in: RoundedRectangle(cornerRadius: 14))
             }
 
-            if words.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    Label("아직 내 단어가 없습니다", systemImage: "bookmark")
-                        .sectionTitle()
-                        .accessibilityIdentifier("vocabulary-empty")
-                    Text("기본 제공 단어에서 암기 연습을 시작할 수 있습니다.")
-                        .foregroundStyle(.secondary)
-                    Button("기본 제공 단어 보기") { filter = .basic }
-                        .buttonStyle(.bordered)
+            if filter != .basic {
+                Button {
+                    notice = nil
+                    showingPhotoImport = true
+                } label: {
+                    Label("사진으로 단어 추가", systemImage: "camera")
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .studyCard()
-            } else {
-                LazyVStack(alignment: .leading, spacing: 12) {
-                    Text("기본 제공 단어").sectionTitle()
-                    ForEach(words) { word in
-                        VocabularyRow(word: word, identifier: "vocabulary-row-\(word.id)")
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("vocabulary-photo-import")
+            }
+            if let notice {
+                Text(notice)
+                    .font(.subheadline)
+                    .accessibilityIdentifier("vocabulary-personal-notice")
+            }
+
+            wordList
+        }
+        .navigationTitle("단어")
+        .fullScreenCover(isPresented: $showingPhotoImport) {
+            VocabularyPhotoScreen(onAdd: add)
+        }
+        .sheet(item: $wordBeingEdited) { word in
+            PersonalWordEditor(word: word) { hebrew, meaning in
+                var vocabulary = personalVocabulary
+                try vocabulary.update(word.id, hebrew: hebrew, meaning: meaning)
+                storedPersonalVocabulary = try vocabulary.encoded()
+            }
+        }
+        .alert(
+            "이 단어를 삭제하시겠습니까?",
+            isPresented: Binding(
+                get: { wordBeingDeleted != nil },
+                set: { if !$0 { wordBeingDeleted = nil } }
+            ),
+            presenting: wordBeingDeleted
+        ) { word in
+            Button("취소", role: .cancel) {}
+            Button("삭제", role: .destructive) { delete(word) }
+                .accessibilityIdentifier("vocabulary-delete-confirm")
+        } message: { _ in
+            Text("내 단어 목록과 이 단어의 암기·복습 기록에서 삭제됩니다.")
+        }
+    }
+
+    private var wordList: some View {
+        let personalWords = personalVocabulary.words
+        return LazyVStack(alignment: .leading, spacing: 12) {
+            if filter != .mine {
+                Text("기본 제공 단어").sectionTitle()
+                ForEach(VocabularyWord.starterWords) { word in
+                    VocabularyRow(word: word, identifier: "vocabulary-row-\(word.id)")
+                }
+            }
+            if filter != .basic {
+                Text("내 단어").sectionTitle()
+                if personalWords.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label("아직 내 단어가 없습니다", systemImage: "bookmark")
+                            .font(.headline)
+                            .accessibilityIdentifier("vocabulary-empty")
+                        Text("사진에서 단어를 골라 내 단어 목록에 추가할 수 있습니다.")
+                            .foregroundStyle(.secondary)
                     }
+                    .studyCard()
+                }
+                ForEach(personalWords) { word in
+                    VocabularyRow(
+                        word: word,
+                        identifier: "vocabulary-row-\(word.id)",
+                        edit: { wordBeingEdited = word },
+                        delete: { wordBeingDeleted = word }
+                    )
                 }
             }
         }
-        .navigationTitle("단어")
+    }
+
+    private func add(_ drafts: [VocabularyDraft]) {
+        var vocabulary = personalVocabulary
+        let added = vocabulary.add(drafts)
+        do {
+            if added > 0 {
+                storedPersonalVocabulary = try vocabulary.encoded()
+                let skipped = drafts.count - added
+                notice = skipped > 0
+                    ? "\(added)개를 추가했습니다. \(skipped)개는 이미 있거나 표기를 확인해야 합니다."
+                    : "\(added)개를 내 단어에 추가했습니다."
+            } else {
+                notice = "추가할 새 단어가 없습니다. 표기와 기존 목록을 확인해 주세요."
+            }
+            filter = .mine
+        } catch {
+            notice = "단어를 저장하지 못했습니다. 다시 시도해 주세요."
+        }
+    }
+
+    private func delete(_ word: VocabularyWord) {
+        var vocabulary = personalVocabulary
+        vocabulary.remove(word.id)
+        do {
+            storedPersonalVocabulary = try vocabulary.encoded()
+            if let progress = VocabularyProgress(storage: storedProgress).storageByRemoving(word.id) {
+                storedProgress = progress
+            }
+            notice = nil
+        } catch {
+            notice = "단어를 삭제하지 못했습니다. 다시 시도해 주세요."
+        }
     }
 
     @ViewBuilder private var actions: some View {
@@ -76,7 +179,7 @@ struct VocabularyScreen: View {
         .accessibilityIdentifier("vocabulary-practice")
 
         NavigationLink {
-            VocabularyReviewScreen(storedProgress: $storedProgress)
+            VocabularyReviewScreen(studyWords: words, storedProgress: $storedProgress)
         } label: {
             Label("복습", systemImage: "arrow.clockwise")
                 .font(.headline)
@@ -103,11 +206,12 @@ private enum VocabularyFilter: String, CaseIterable, Identifiable {
 }
 
 private struct VocabularyReviewScreen: View {
+    let studyWords: [VocabularyWord]
     @Binding var storedProgress: Data
 
     var body: some View {
         let progress = VocabularyProgress(storage: storedProgress)
-        let words = progress.reviewWords(from: VocabularyWord.starterWords)
+        let words = progress.reviewWords(from: studyWords)
         StudyScroll {
             if words.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
@@ -122,15 +226,17 @@ private struct VocabularyReviewScreen: View {
                 Text("학습한 단어 복습").sectionTitle()
             }
 
-            NavigationLink(words.isEmpty ? "단어 암기 연습 시작" : "복습 시작") {
-                VocabularyPracticeScreen(
-                    words: words.isEmpty ? VocabularyWord.starterWords : words,
-                    returnLabel: "복습 목록으로",
-                    storedProgress: $storedProgress
-                )
+            if !studyWords.isEmpty {
+                NavigationLink(words.isEmpty ? "단어 암기 연습 시작" : "복습 시작") {
+                    VocabularyPracticeScreen(
+                        words: words.isEmpty ? studyWords : words,
+                        returnLabel: "복습 목록으로",
+                        storedProgress: $storedProgress
+                    )
+                }
+                .buttonStyle(RaisedAction())
+                .accessibilityIdentifier("vocabulary-review-start")
             }
-            .buttonStyle(RaisedAction())
-            .accessibilityIdentifier("vocabulary-review-start")
 
             if !words.isEmpty {
                 LazyVStack(spacing: 12) {
@@ -152,28 +258,130 @@ private struct VocabularyRow: View {
     let word: VocabularyWord
     var rating: VocabularyRating? = nil
     let identifier: String
+    var edit: (() -> Void)? = nil
+    var delete: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                if let chapter = word.chapter {
-                    Text("\(chapter)장")
-                        .font(.caption.bold())
-                        .foregroundStyle(StudyColor.accent)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    if let chapter = word.chapter {
+                        Text("\(chapter)장")
+                            .font(.caption.bold())
+                            .foregroundStyle(StudyColor.accent)
+                    }
+                    HebrewText(value: word.hebrew, compact: true)
                 }
-                HebrewText(value: word.hebrew, compact: true)
+                Text(word.displayedMeaning)
+                    .foregroundStyle(word.meaning.isEmpty ? Color.secondary : StudyColor.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let rating {
+                    Label(rating.label, systemImage: rating == .needsReview ? "arrow.clockwise" : "checkmark")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(rating == .needsReview ? StudyColor.error : StudyColor.accent)
+                }
             }
-            Text(word.meaning)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if let rating {
-                Label(rating.label, systemImage: rating == .needsReview ? "arrow.clockwise" : "checkmark")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(rating == .needsReview ? StudyColor.error : StudyColor.accent)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(identifier)
+
+            if let edit, let delete {
+                HStack(spacing: 12) {
+                    Button(action: edit) {
+                        Label("수정", systemImage: "pencil")
+                            .frame(minWidth: 64, minHeight: 36)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel("\(word.hebrew) 수정")
+                    .accessibilityIdentifier("vocabulary-mine-edit-\(word.id)")
+
+                    Button(role: .destructive, action: delete) {
+                        Label("삭제", systemImage: "trash")
+                            .frame(minWidth: 64, minHeight: 36)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel("\(word.hebrew) 삭제")
+                    .accessibilityIdentifier("vocabulary-mine-delete-\(word.id)")
+                }
+                .font(.subheadline)
             }
         }
         .studyCard()
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(identifier)
+    }
+}
+
+private struct PersonalWordEditor: View {
+    let word: VocabularyWord
+    let onSave: (String, String) throws -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var hebrew: String
+    @State private var meaning: String
+    @State private var error: String?
+
+    init(word: VocabularyWord, onSave: @escaping (String, String) throws -> Void) {
+        self.word = word
+        self.onSave = onSave
+        _hebrew = State(initialValue: word.hebrew)
+        _meaning = State(initialValue: word.meaning)
+    }
+
+    var body: some View {
+        NavigationStack {
+            StudyScroll {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("수정 전 단어").font(.subheadline.bold()).foregroundStyle(StudyColor.accent)
+                    HebrewText(value: word.hebrew)
+                    Text(word.displayedMeaning)
+                }
+                .studyCard(StudyColor.leaf)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("히브리어 표기").font(.headline)
+                    TextField("히브리어 표기", text: $hebrew)
+                        .textFieldStyle(.roundedBorder)
+                        .font(StudyTypography.hebrewFont.map { .custom($0, size: 26, relativeTo: .title3) } ?? .title3)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .environment(\.layoutDirection, .rightToLeft)
+                        .accessibilityIdentifier("vocabulary-edit-hebrew")
+
+                    Text("학습용 뜻 (선택)").font(.headline)
+                    TextField("학습용 뜻", text: $meaning)
+                        .textFieldStyle(.roundedBorder)
+                        .accessibilityIdentifier("vocabulary-edit-meaning")
+                }
+
+                if let error {
+                    Text(error)
+                        .font(.footnote)
+                        .foregroundStyle(StudyColor.error)
+                        .accessibilityIdentifier("vocabulary-edit-error")
+                }
+
+                Button("저장", action: save)
+                    .buttonStyle(RaisedAction())
+                    .disabled(!PersonalVocabulary.isValidHebrew(hebrew))
+                    .accessibilityIdentifier("vocabulary-edit-save")
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .navigationTitle("단어 수정")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("취소") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func save() {
+        do {
+            try onSave(hebrew, meaning)
+            dismiss()
+        } catch let issue as PersonalVocabulary.EditError {
+            error = issue.localizedDescription
+        } catch {
+            self.error = "단어를 저장하지 못했습니다. 다시 시도해 주세요."
+        }
     }
 }
 
@@ -220,7 +428,7 @@ private struct VocabularyPracticeScreen: View {
                     .accessibilityIdentifier("vocabulary-session-word")
                 if revealed {
                     Divider()
-                    Text(word.meaning)
+                    Text(word.displayedMeaning)
                         .font(.title3.bold())
                         .accessibilityIdentifier("vocabulary-session-meaning")
                 }
