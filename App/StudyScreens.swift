@@ -3,6 +3,9 @@ import UIKit
 
 struct HomeScreen: View {
     let latestAttempts: [Chapter.ID: Attempt]
+    let showCatalog: () -> Void
+    let showVocabulary: () -> Void
+    let showHistory: () -> Void
 
     private var nextChapter: Chapter? {
         Part.availableChapters.first { latestAttempts[$0.id] == nil }
@@ -31,7 +34,7 @@ struct HomeScreen: View {
                     NavigationLink("이어서 학습 · \(nextChapter.id)장", value: StudyRoute.chapter(nextChapter.id))
                         .buttonStyle(RaisedAction())
                 }
-                NavigationLink("문법 주제 목록 보기", value: StudyRoute.catalog)
+                Button("문법 주제 목록 보기", action: showCatalog)
                     .buttonStyle(RaisedAction())
                     .accessibilityIdentifier("catalog-link")
             }
@@ -39,7 +42,7 @@ struct HomeScreen: View {
 
             ExampleCard(example: .openingVerse, home: true)
 
-            NavigationLink(value: StudyRoute.vocabulary) {
+            Button(action: showVocabulary) {
                 HStack(spacing: 12) {
                     Image(systemName: "character.book.closed")
                         .foregroundStyle(StudyColor.accent)
@@ -59,7 +62,7 @@ struct HomeScreen: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("vocabulary-link")
 
-            NavigationLink(value: StudyRoute.history) {
+            Button(action: showHistory) {
                 Label("학습 기록", systemImage: "clock.arrow.circlepath")
                     .font(.headline)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -67,6 +70,10 @@ struct HomeScreen: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("history-link")
+
+            NavigationLink("출처 및 개인정보", value: StudyRoute.support)
+                .font(.footnote)
+                .accessibilityIdentifier("study-support")
         }
         .toolbar(.hidden, for: .navigationBar)
     }
@@ -130,6 +137,7 @@ struct CatalogScreen: View {
 struct ChapterScreen: View {
     let chapter: Chapter
     let part: Part?
+    let showCatalog: () -> Void
 
     var body: some View {
         StudyScroll {
@@ -144,7 +152,8 @@ struct ChapterScreen: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("문법 설명").sectionTitle()
                     ForEach(lesson.concepts, id: \.self) {
-                        Text($0).fixedSize(horizontal: false, vertical: true)
+                        StudyMixedText(value: $0)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .studyCard()
@@ -161,8 +170,8 @@ struct ChapterScreen: View {
                     .accessibilityIdentifier("start-practice")
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("학습 참고").font(.headline)
-                    Link("『베이직 히브리어 문법』 제3판 \(chapter.id)장", destination: URL(string: "https://product.kyobobook.co.kr/detail/S000221581714")!)
+                    NavigationLink("학습 자료와 출처", value: StudyRoute.support)
+                        .font(.headline)
                     Text("성경 예문은 웨스트민스터 레닌그라드 사본을 바탕으로 낭송 부호를 생략했습니다. 한국어 해석과 풀이는 학습용입니다.")
                         .foregroundStyle(.secondary)
                 }
@@ -174,6 +183,9 @@ struct ChapterScreen: View {
                         .accessibilityIdentifier("unavailable-title")
                     Text("현재 1장부터 11장까지 학습할 수 있습니다.")
                         .foregroundStyle(.secondary)
+                    Button("문법 주제 목록으로", action: showCatalog)
+                        .buttonStyle(RaisedAction())
+                        .accessibilityIdentifier("unavailable-back-to-catalog")
                 }
                 .studyCard()
             }
@@ -202,8 +214,10 @@ private struct ExampleCard: View {
                 .accessibilityIdentifier(home ? "verse" : "example-text")
 
             if !home {
-                Text(example.meaning).font(.headline)
-                Text(example.analysis).font(.subheadline)
+                StudyMixedText(value: example.meaning, relativeTo: .headline)
+                    .font(.headline)
+                StudyMixedText(value: example.analysis, relativeTo: .subheadline)
+                    .font(.subheadline)
             }
 
             Button {
@@ -243,7 +257,8 @@ struct PracticeScreen: View {
                     .foregroundStyle(StudyColor.accent)
             }
 
-            Text(question.prompt).sectionTitle()
+            StudyMixedText(value: question.prompt, relativeTo: .title2)
+                .sectionTitle()
             if let hebrew = question.hebrew {
                 HebrewText(value: hebrew).studyCard(StudyColor.leaf)
             }
@@ -292,15 +307,65 @@ struct PracticeScreen: View {
     }
 }
 
+struct StudyMixedText: View {
+    let value: String
+    var relativeTo: Font.TextStyle = .body
+
+    private static let hebrewCharacters = CharacterSet(charactersIn: "\u{0590}"..."\u{05FF}")
+        .union(CharacterSet(charactersIn: "\u{FB1D}"..."\u{FB4F}"))
+
+    private static let hebrewRuns = try! NSRegularExpression(
+        pattern: #"\p{Hebrew}+(?:[ \t]+\p{Hebrew}+)*"#
+    )
+
+    static func isStandaloneHebrew(_ value: String) -> Bool {
+        value.unicodeScalars.contains(where: hebrewCharacters.contains)
+            && !value.unicodeScalars.contains(where: CharacterSet.alphanumerics.subtracting(hebrewCharacters).contains)
+    }
+
+    var body: some View {
+        Text(styledValue)
+            .accessibilityLabel(Text(value))
+    }
+
+    private var styledValue: AttributedString {
+        guard let fontName = StudyTypography.hebrewFont else { return AttributedString(value) }
+
+        let size: CGFloat
+        switch relativeTo {
+        case .title2: size = 24
+        case .title3: size = 22
+        case .subheadline: size = 17
+        default: size = 19
+        }
+        let hebrewFont = Font.custom(fontName, size: size, relativeTo: relativeTo)
+        let matches = Self.hebrewRuns.matches(in: value, range: NSRange(value.startIndex..., in: value))
+        var result = AttributedString()
+        var end = value.startIndex
+
+        for match in matches {
+            guard let range = Range(match.range, in: value) else { continue }
+            result += AttributedString(value[end..<range.lowerBound])
+            // Isolate Hebrew direction without reversing letters or separating combining marks.
+            var hebrew = AttributedString("\u{2067}\(value[range])\u{2069}")
+            hebrew.font = hebrewFont
+            result += hebrew
+            end = range.upperBound
+        }
+
+        result += AttributedString(value[end...])
+        return result
+    }
+}
+
 private struct AnswerText: View {
     let value: String
 
     var body: some View {
-        if value.unicodeScalars.contains(where: { (0x0590...0x05FF).contains($0.value) }),
-           !value.unicodeScalars.contains(where: { (0xAC00...0xD7A3).contains($0.value) }) {
+        if StudyMixedText.isStandaloneHebrew(value) {
             HebrewText(value: value, compact: true)
         } else {
-            Text(value).frame(maxWidth: .infinity, alignment: .leading)
+            StudyMixedText(value: value).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
@@ -333,7 +398,8 @@ struct ResultsScreen: View {
                           systemImage: wasCorrect ? "checkmark.circle.fill" : "xmark.circle.fill")
                         .font(.subheadline.bold())
                         .foregroundStyle(wasCorrect ? StudyColor.accent : StudyColor.error)
-                    Text("\(index + 1). \(question.prompt)").font(.headline)
+                    StudyMixedText(value: "\(index + 1). \(question.prompt)", relativeTo: .headline)
+                        .font(.headline)
                     if let hebrew = question.hebrew {
                         HebrewText(value: hebrew, compact: true)
                     }
@@ -343,7 +409,9 @@ struct ResultsScreen: View {
                         Text("정답").font(.caption).foregroundStyle(.secondary)
                         AnswerText(value: question.options[question.correct])
                     }
-                    Text(question.explanation).font(.subheadline).foregroundStyle(.secondary)
+                    StudyMixedText(value: question.explanation, relativeTo: .subheadline)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
                 .studyCard()
             }
@@ -362,14 +430,16 @@ struct ResultsScreen: View {
 
 struct HistoryScreen: View {
     let attempts: [Attempt]
+    let showCatalog: () -> Void
 
     var body: some View {
         StudyScroll {
             if attempts.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("아직 공부한 주제가 없습니다").sectionTitle()
-                    NavigationLink("첫 주제 보기", value: StudyRoute.chapter(1))
+                    Button("첫 주제 보기", action: showCatalog)
                         .buttonStyle(RaisedAction())
+                        .accessibilityIdentifier("history-first-topic")
                 }
                 .studyCard()
             } else {
@@ -396,5 +466,76 @@ struct HistoryScreen: View {
             }
         }
         .navigationTitle("학습 기록")
+    }
+}
+
+enum StudyNotice: CaseIterable, Hashable {
+    case ezra, tesseract, ocrDependencies
+
+    var title: String {
+        switch self {
+        case .ezra: "Ezra SIL 라이선스"
+        case .tesseract: "Tesseract 및 모델 라이선스"
+        case .ocrDependencies: "사진 인식 구성 요소 고지"
+        }
+    }
+
+    var resource: (folder: String, name: String) {
+        switch self {
+        case .ezra: ("Fonts", "EzraSIL-Licenses")
+        case .tesseract: ("OCRResources", "Tesseract-Apache-2.0")
+        case .ocrDependencies: ("OCRResources", "Third-Party-Notices")
+        }
+    }
+}
+
+struct StudySupportScreen: View {
+    var body: some View {
+        StudyScroll {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("개인정보").sectionTitle()
+                Text("선택하거나 촬영한 사진은 이 기기에서 단어 인식에 사용됩니다. 사진 가져오기 화면을 닫으면 앱은 사진을 보관하지 않습니다. 선택한 단어와 뜻, 학습·복습 기록은 기기에 저장됩니다.")
+                Text("내 단어를 삭제하면 해당 단어와 복습 기록이 지워집니다. 앱을 삭제하면 이 기기에 보관된 앱 데이터도 삭제됩니다.")
+            }
+            .studyCard()
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text("학습 자료").sectionTitle()
+                Text("문법 설명, 학습용 한국어 뜻풀이, 연습 문제는 이 앱의 학습 흐름에 맞춰 작성했습니다. 성경 예문의 히브리어는 공개 도메인 웨스트민스터 레닌그라드 사본을 바탕으로 합니다.")
+                Link("Westminster Leningrad Codex 권리 표기",
+                     destination: URL(string: "https://github.com/openscriptures/morphhb/blob/master/LICENSE.md")!)
+                Link("Gesenius 히브리어 문법 참고 문헌",
+                     destination: URL(string: "https://en.wikisource.org/wiki/Gesenius%27_Hebrew_Grammar")!)
+            }
+            .studyCard()
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text("글꼴 및 오픈소스").sectionTitle()
+                ForEach(StudyNotice.allCases, id: \.self) { notice in
+                    NavigationLink(notice.title, value: StudyRoute.notice(notice))
+                }
+            }
+            .studyCard()
+        }
+        .navigationTitle("출처 및 개인정보")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct StudyNoticeScreen: View {
+    let notice: StudyNotice
+
+    var body: some View {
+        let resource = notice.resource
+        let text = Bundle.main.url(forResource: resource.name, withExtension: "txt",
+                                   subdirectory: resource.folder).flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+        StudyScroll {
+            Text(text ?? "라이선스 문서를 불러오지 못했습니다.")
+                .font(.footnote.monospaced())
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .navigationTitle(notice.title)
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

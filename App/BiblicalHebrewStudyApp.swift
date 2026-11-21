@@ -35,17 +35,24 @@ enum StudyTypography {
 }
 
 enum StudyRoute: Hashable {
-    case catalog
     case chapter(Chapter.ID)
     case practice(Chapter.ID)
     case results(Attempt)
-    case vocabulary
-    case history
+    case support
+    case notice(StudyNotice)
+}
+
+private enum StudyTab: Hashable {
+    case home, grammar, vocabulary, history
 }
 
 struct StudyView: View {
     @AppStorage("grammarAttemptsV1") private var storedAttempts = Data()
-    @State private var path: [StudyRoute] = []
+    @State private var tab: StudyTab = .home
+    @State private var homePath: [StudyRoute] = []
+    @State private var grammarPath: [StudyRoute] = []
+    @State private var historyPath: [StudyRoute] = []
+    @State private var vocabularyNavigationID = UUID()
 
     private var attempts: [Attempt] {
         (try? JSONDecoder().decode([Attempt].self, from: storedAttempts)) ?? []
@@ -56,48 +63,108 @@ struct StudyView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
-            HomeScreen(latestAttempts: latestAttempts)
-                .navigationDestination(for: StudyRoute.self) { route in
-                    switch route {
-                    case .catalog:
-                        CatalogScreen(latestAttempts: latestAttempts)
-                    case .chapter(let id):
-                        if let chapter = chapter(id) {
-                            ChapterScreen(chapter: chapter, part: Part.all.first { $0.chapters.contains(where: { $0.id == id }) })
-                        }
-                    case .practice(let id):
-                        if let chapter = chapter(id), let lesson = chapter.lesson {
-                            PracticeScreen(chapter: chapter, lesson: lesson, submit: save)
-                        }
-                    case .results(let attempt):
-                        if let chapter = chapter(attempt.chapter) {
-                            ResultsScreen(chapter: chapter, attempt: attempt, retry: {
-                                path[path.count - 1] = .practice(chapter.id)
-                            }, showHistory: {
-                                path = [.history]
-                            })
-                        }
-                    case .vocabulary:
-                        VocabularyScreen()
-                    case .history:
-                        HistoryScreen(attempts: attempts)
-                    }
-                }
+        TabView(selection: $tab) {
+            stack(path: $homePath) {
+                HomeScreen(
+                    latestAttempts: latestAttempts,
+                    showCatalog: showCatalog,
+                    showVocabulary: { tab = .vocabulary },
+                    showHistory: showHistory
+                )
+            }
+            .tabItem { Label("홈", systemImage: "house") }
+            .tag(StudyTab.home)
+
+            stack(path: $grammarPath) {
+                CatalogScreen(latestAttempts: latestAttempts)
+            }
+            .tabItem { Label("문법", systemImage: "book") }
+            .tag(StudyTab.grammar)
+
+            NavigationStack {
+                VocabularyScreen(onShowStudyHistory: showHistory)
+            }
+            .id(vocabularyNavigationID)
+            .tabItem { Label("단어", systemImage: "bookmark") }
+            .tag(StudyTab.vocabulary)
+
+            stack(path: $historyPath) {
+                HistoryScreen(attempts: attempts, showCatalog: showCatalog)
+            }
+            .tabItem { Label("학습 기록", systemImage: "list.bullet.clipboard") }
+            .tag(StudyTab.history)
         }
         .tint(StudyColor.accent)
         .foregroundStyle(StudyColor.ink)
+    }
+
+    private func stack<Content: View>(
+        path: Binding<[StudyRoute]>,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        NavigationStack(path: path) {
+            content()
+                .navigationDestination(for: StudyRoute.self) { route in
+                    destination(route, path: path)
+                        .toolbar(.hidden, for: .tabBar)
+                }
+        }
+    }
+
+    @ViewBuilder
+    private func destination(_ route: StudyRoute, path: Binding<[StudyRoute]>) -> some View {
+        switch route {
+        case .chapter(let id):
+            if let chapter = chapter(id) {
+                ChapterScreen(
+                    chapter: chapter,
+                    part: Part.all.first { $0.chapters.contains(where: { $0.id == id }) },
+                    showCatalog: showCatalog
+                )
+            }
+        case .practice(let id):
+            if let chapter = chapter(id), let lesson = chapter.lesson {
+                PracticeScreen(chapter: chapter, lesson: lesson) { save($0, path: path) }
+            }
+        case .results(let attempt):
+            if let chapter = chapter(attempt.chapter) {
+                ResultsScreen(chapter: chapter, attempt: attempt, retry: {
+                    path.wrappedValue = Array(path.wrappedValue.dropLast()) + [.practice(chapter.id)]
+                }, showHistory: showHistory)
+            }
+        case .support:
+            StudySupportScreen()
+        case .notice(let notice):
+            StudyNoticeScreen(notice: notice)
+        }
+    }
+
+    private func showCatalog() {
+        grammarPath.removeAll()
+        if tab == .home { homePath.removeAll() }
+        tab = .grammar
+    }
+
+    private func showHistory() {
+        switch tab {
+        case .home: homePath.removeAll()
+        case .grammar: grammarPath.removeAll()
+        case .vocabulary: vocabularyNavigationID = UUID()
+        case .history: break
+        }
+        historyPath.removeAll()
+        tab = .history
     }
 
     private func chapter(_ id: Int) -> Chapter? {
         Part.chapters.first { $0.id == id }
     }
 
-    private func save(_ attempt: Attempt) {
-        guard path.last == .practice(attempt.chapter),
+    private func save(_ attempt: Attempt, path: Binding<[StudyRoute]>) {
+        guard path.wrappedValue.last == .practice(attempt.chapter),
               let encoded = try? JSONEncoder().encode([attempt] + attempts) else { return }
         storedAttempts = encoded
-        path[path.count - 1] = .results(attempt)
+        path.wrappedValue = Array(path.wrappedValue.dropLast()) + [.results(attempt)]
     }
 }
 

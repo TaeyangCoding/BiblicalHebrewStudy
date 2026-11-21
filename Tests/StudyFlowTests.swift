@@ -60,6 +60,32 @@ final class StudyFlowTests: XCTestCase {
         try reveal(element("chapter-12", in: app), in: app).tap()
         XCTAssertTrue(element("unavailable-title", in: app).waitForExistence(timeout: 5))
         XCTAssertFalse(element("start-practice", in: app).exists)
+        try reveal(element("unavailable-back-to-catalog", in: app), in: app).tap()
+        XCTAssertTrue(app.navigationBars["문법 주제"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testPrimaryTabsAndSourceNotices() throws {
+        let app = launchIsolatedApp()
+        let tabs = app.tabBars.firstMatch
+        XCTAssertTrue(tabs.waitForExistence(timeout: 5))
+        for name in ["홈", "문법", "단어", "학습 기록"] {
+            XCTAssertTrue(tabs.buttons[name].exists, "Missing tab: \(name)")
+        }
+
+        tabs.buttons["학습 기록"].tap()
+        try reveal(element("history-first-topic", in: app), in: app).tap()
+        XCTAssertTrue(app.navigationBars["문법 주제"].waitForExistence(timeout: 5))
+
+        tabs.buttons["단어"].tap()
+        XCTAssertTrue(element("vocabulary-filter-basic", in: app).waitForExistence(timeout: 5))
+        attachScreenshot(of: app, named: "단어 탭")
+
+        tabs.buttons["홈"].tap()
+        try reveal(element("study-support", in: app), in: app).tap()
+        XCTAssertTrue(app.navigationBars["출처 및 개인정보"].waitForExistence(timeout: 5))
+        try reveal(app.buttons["Ezra SIL 라이선스"].firstMatch, in: app).tap()
+        XCTAssertTrue(app.navigationBars["Ezra SIL 라이선스"].waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -76,11 +102,18 @@ final class StudyFlowTests: XCTestCase {
         for (chapter, answers) in chapters {
             try XCTContext.runActivity(named: "\(chapter)장 예문과 문제 풀이") { _ in
                 try reveal(element("chapter-\(chapter)", in: app), in: app).tap()
+                if chapter == 5 {
+                    XCTAssertTrue(app.staticTexts["문법 설명"].waitForExistence(timeout: 5))
+                    attachScreenshot(of: app, named: "문법 설명 · 혼합 글꼴")
+                }
                 let example = try reveal(element("example-text", in: app), in: app)
                 XCTAssertTrue(example.label.unicodeScalars.contains { (0x05D0...0x05EA).contains($0.value) })
 
                 try reveal(element("start-practice", in: app), in: app).tap()
-                for answer in answers {
+                for (index, answer) in answers.enumerated() {
+                    if chapter == 4 && index == 2 {
+                        attachScreenshot(of: app, named: "연습 문제 · 혼합 글꼴")
+                    }
                     try reveal(element("option-\(answer)", in: app), in: app).tap()
                     try reveal(element("submit-answer", in: app), in: app).tap()
                 }

@@ -15,18 +15,42 @@ final class VocabularyFlowTests: XCTestCase {
             .matching(NSPredicate(format: "identifier BEGINSWITH %@", "vocabulary-row-"))
             .firstMatch.waitForExistence(timeout: 5))
 
+        try reveal("vocabulary-chapter-picker", in: app).tap()
+        let secondChapter = app.buttons.matching(NSPredicate(
+            format: "identifier == %@ OR label BEGINSWITH %@", "word-chapter-2", "2장 "
+        )).firstMatch
+        XCTAssertTrue(secondChapter.waitForExistence(timeout: 5))
+        secondChapter.tap()
+        XCTAssertTrue(element("vocabulary-row-or", in: app).waitForExistence(timeout: 5))
+        XCTAssertFalse(element("vocabulary-row-eretz", in: app).exists)
+        try reveal("vocabulary-chapter-picker", in: app).tap()
+        app.buttons["모든 장"].tap()
+        XCTAssertTrue(element("vocabulary-row-eretz", in: app).waitForExistence(timeout: 5))
         attachScreenshot(of: app, named: "기본 단어 목록")
         try reveal("vocabulary-review", in: app).tap()
         XCTAssertTrue(element("vocabulary-review-empty", in: app).waitForExistence(timeout: 5))
         try goBack(in: app)
 
         try reveal("vocabulary-practice", in: app).tap()
+        try reveal("vocabulary-pronunciation", in: app).tap()
+        let reading = element("vocabulary-pronunciation-reading", in: app)
+        XCTAssertTrue(reading.waitForExistence(timeout: 5))
+        XCTAssertTrue(reading.label.contains("erets"))
+        let hangul = element("vocabulary-pronunciation-hangul", in: app)
+        XCTAssertTrue(hangul.waitForExistence(timeout: 5))
+        XCTAssertTrue(hangul.label.contains("에레츠"))
+        XCTAssertFalse(element("vocabulary-session-meaning", in: app).exists)
+        attachScreenshot(of: app, named: "암기 카드 · 한글과 로마자 읽기")
+        try reveal("vocabulary-pronunciation", in: app).tap()
         let remembered = try grade(in: app, with: "vocabulary-known")
         let needsPractice = try grade(in: app, with: "vocabulary-again")
         XCTAssertNotEqual(remembered, needsPractice)
         try goBack(in: app)
 
+        try reveal("vocabulary-filter-mine", in: app).tap()
+        XCTAssertTrue(element("vocabulary-empty", in: app).waitForExistence(timeout: 5))
         try reveal("vocabulary-review", in: app).tap()
+        XCTAssertFalse(element("vocabulary-review-empty", in: app).exists)
         try reveal("vocabulary-review-start", in: app).tap()
         let firstReview = try grade(in: app, with: "vocabulary-known")
         let secondReview = try grade(in: app, with: "vocabulary-again")
@@ -48,6 +72,11 @@ final class VocabularyFlowTests: XCTestCase {
         let card = element("vocabulary-session-word", in: app)
         XCTAssertTrue(card.waitForExistence(timeout: 5))
         XCTAssertEqual(card.label, remembered)
+
+        _ = try grade(in: app, with: "vocabulary-known")
+        _ = try grade(in: app, with: "vocabulary-known")
+        try reveal("vocabulary-summary-history", in: app).tap()
+        XCTAssertTrue(app.staticTexts["아직 공부한 주제가 없습니다"].waitForExistence(timeout: 5))
     }
 
     @MainActor
