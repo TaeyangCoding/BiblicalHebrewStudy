@@ -148,6 +148,10 @@ struct ChapterScreen: View {
                 Text(chapter.title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
             }
 
+            if chapter.id == 1 {
+                AlphabetLesson()
+            }
+
             if let lesson = chapter.lesson {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("문법 설명").sectionTitle()
@@ -165,7 +169,7 @@ struct ChapterScreen: View {
                     }
                 }
 
-                NavigationLink("연습 문제 풀기", value: StudyRoute.practice(chapter.id))
+                NavigationLink(chapter.id == 1 ? "끝글자 연습 문제 풀기" : "연습 문제 풀기", value: StudyRoute.practice(chapter.id))
                     .buttonStyle(RaisedAction())
                     .accessibilityIdentifier("start-practice")
 
@@ -192,6 +196,54 @@ struct ChapterScreen: View {
         }
         .navigationTitle("\(chapter.id)장")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct AlphabetLesson: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("알파벳 연습").sectionTitle()
+            ForEach(AlphabetQuizMode.allCases, id: \.self) { mode in
+                NavigationLink(value: StudyRoute.alphabetQuiz(mode)) {
+                    Label(mode.title, systemImage: mode == .name ? "textformat" : "character")
+                }
+                .accessibilityIdentifier("alphabet-quiz-\(mode.rawValue)")
+            }
+            NavigationLink(value: StudyRoute.alphabetWriting) {
+                Label("손가락으로 쓰기", systemImage: "hand.draw")
+            }
+            .accessibilityIdentifier("alphabet-writing")
+
+            Divider()
+            DisclosureGroup("기본 글자 22개") {
+                Text("알레프부터 타브까지 순서대로 보세요. 다섯 글자는 단어 끝에서 모양이 바뀝니다.")
+                    .foregroundStyle(.secondary)
+                ForEach(HebrewLetter.all) { letter in
+                    HStack {
+                        Text(letter.name)
+                        Spacer()
+                        if let final = letter.final {
+                            Text("어말형")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            letterGlyph(final)
+                        }
+                        letterGlyph(letter.glyph)
+                    }
+                    .accessibilityElement(children: .combine)
+                    Divider()
+                }
+                if let source = URL(string: "https://drbarrick.org/wp-content/uploads/2017/01/B_B_Hebrew_Grammar_2012.pdf") {
+                    Link("알파벳과 어말형 출처 · Barrick & Busenitz", destination: source)
+                        .font(.footnote)
+                }
+            }
+        }
+    }
+
+    private func letterGlyph(_ glyph: String) -> some View {
+        HebrewText(value: glyph, compact: true)
+            .fixedSize(horizontal: true, vertical: false)
     }
 }
 
@@ -235,24 +287,162 @@ private struct ExampleCard: View {
     }
 }
 
+struct AlphabetQuizScreen: View {
+    let chapter: Chapter
+    let mode: AlphabetQuizMode
+    let submit: (Attempt) -> Void
+    @State private var questions: [Lesson.Question]
+
+    init(chapter: Chapter, mode: AlphabetQuizMode, submit: @escaping (Attempt) -> Void) {
+        self.chapter = chapter
+        self.mode = mode
+        self.submit = submit
+        _questions = State(initialValue: mode.makeQuestions())
+    }
+
+    var body: some View {
+        PracticeScreen(chapter: chapter, questions: questions, alphabetMode: mode, submit: submit)
+    }
+}
+
+struct AlphabetWritingScreen: View {
+    @State private var index = 0
+    @State private var strokes: [[CGPoint]] = []
+    @State private var currentStroke: [CGPoint] = []
+    @State private var finished = false
+
+    private var letter: HebrewLetter { HebrewLetter.all[index] }
+    private var isLast: Bool { index == HebrewLetter.all.count - 1 }
+
+    var body: some View {
+        StudyScroll {
+            if finished {
+                Text("쓰기 연습 완료").sectionTitle()
+                    .accessibilityIdentifier("alphabet-writing-complete")
+                Text("알파벳 22개를 한 바퀴 연습했습니다.")
+                Button("처음부터 다시 쓰기") {
+                    index = 0
+                    finished = false
+                }
+                .buttonStyle(.borderedProminent)
+            } else {
+                Text("글자 \(index + 1) / \(HebrewLetter.all.count)")
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(letter.name).sectionTitle()
+                    HebrewText(value: letter.glyph)
+                        .accessibilityIdentifier("alphabet-writing-example")
+                }
+                Text("손가락으로 글자를 쓰고 위의 예시와 직접 비교하세요. 자기 확인 연습입니다.")
+                    .foregroundStyle(.secondary)
+
+                drawingPad
+                HStack {
+                    Button("지우기", action: clearDrawing)
+                        .buttonStyle(.bordered)
+                        .disabled(strokes.isEmpty)
+                        .accessibilityIdentifier("alphabet-writing-clear")
+                    Spacer()
+                    Button(isLast ? "쓰기 완료" : "다음 글자") {
+                        clearDrawing()
+                        if isLast {
+                            finished = true
+                        } else {
+                            index += 1
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("alphabet-writing-next")
+                }
+                .controlSize(.large)
+                .tint(StudyColor.accent)
+            }
+        }
+        .navigationTitle("손가락으로 쓰기")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var drawingPad: some View {
+        GeometryReader { geometry in
+            Canvas { context, size in
+                for stroke in strokes + [currentStroke] {
+                    guard let first = stroke.first else { continue }
+                    let start = CGPoint(x: first.x * size.width, y: first.y * size.height)
+                    if stroke.count == 1 {
+                        let dot = CGRect(x: start.x - 2, y: start.y - 2, width: 4, height: 4)
+                        context.fill(Path(ellipseIn: dot), with: .color(StudyColor.ink))
+                    } else {
+                        var path = Path()
+                        path.move(to: start)
+                        for point in stroke.dropFirst() {
+                            path.addLine(to: CGPoint(x: point.x * size.width, y: point.y * size.height))
+                        }
+                        context.stroke(path, with: .color(StudyColor.ink),
+                                       style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+                    }
+                }
+            }
+            .background(StudyColor.surface)
+            .clipShape(.rect(cornerRadius: 12))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12).strokeBorder(StudyColor.ink.opacity(0.25))
+            }
+            .contentShape(Rectangle())
+            .highPriorityGesture(DragGesture(minimumDistance: 0)
+                .onChanged { value in
+                    let x = value.location.x / max(geometry.size.width, 1)
+                    let y = value.location.y / max(geometry.size.height, 1)
+                    currentStroke.append(CGPoint(x: min(max(x, 0), 1), y: min(max(y, 0), 1)))
+                }
+                .onEnded { _ in
+                    if !currentStroke.isEmpty {
+                        strokes.append(currentStroke)
+                        currentStroke = []
+                    }
+                })
+        }
+        .frame(height: 220)
+        .accessibilityElement()
+        .accessibilityLabel("글자 쓰기 공간")
+        .accessibilityIdentifier("alphabet-writing-pad")
+    }
+
+    private func clearDrawing() {
+        strokes.removeAll()
+        currentStroke.removeAll()
+    }
+}
+
 struct PracticeScreen: View {
     let chapter: Chapter
-    let lesson: Lesson
+    let questions: [Lesson.Question]
+    var alphabetMode: AlphabetQuizMode? = nil
     let submit: (Attempt) -> Void
     @State private var questionIndex = 0
     @State private var selection: Int?
     @State private var answers: [Int] = []
+    @State private var isChecked = false
 
-    private var question: Lesson.Question { lesson.questions[questionIndex] }
-    private var isLast: Bool { questionIndex == lesson.questions.count - 1 }
+    private var question: Lesson.Question { questions[questionIndex] }
+    private var isLast: Bool { questionIndex == questions.count - 1 }
 
     var body: some View {
+        ScrollViewReader { scroll in
+            questionBody
+                .onChange(of: isChecked) { _, checked in
+                    if checked { scroll.scrollTo("alphabet-feedback", anchor: .bottom) }
+                }
+        }
+    }
+
+    private var questionBody: some View {
         StudyScroll {
             VStack(alignment: .leading, spacing: 8) {
                 Text(chapter.label).font(.headline)
-                ProgressView(value: Double(questionIndex + 1), total: Double(lesson.questions.count))
+                ProgressView(value: Double(questionIndex + 1), total: Double(questions.count))
                     .accessibilityLabel("연습 진행")
-                Text("문제 \(questionIndex + 1) / \(lesson.questions.count)")
+                Text("문제 \(questionIndex + 1) / \(questions.count)")
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(StudyColor.accent)
             }
@@ -274,24 +464,45 @@ struct PracticeScreen: View {
                                 .accessibilityHidden(true)
                             AnswerText(value: question.options[index])
                         }
-                        .studyCard(selection == index ? StudyColor.leaf : StudyColor.surface)
+                        .studyCard((isChecked ? index == question.correct : selection == index) ? StudyColor.leaf : StudyColor.surface)
                     }
                     .buttonStyle(.plain)
+                    .disabled(isChecked)
                     .accessibilityAddTraits(selection == index ? .isSelected : [])
                     .accessibilityIdentifier("option-\(index)")
                 }
             }
+            if isChecked {
+                let correct = selection == question.correct
+                VStack(alignment: .leading, spacing: 6) {
+                    Label(correct ? "정답" : "오답", systemImage: correct ? "checkmark.circle" : "xmark.circle")
+                        .font(.headline)
+                        .foregroundStyle(correct ? StudyColor.accent : StudyColor.error)
+                    AnswerText(value: question.options[question.correct])
+                    StudyMixedText(value: question.explanation)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("alphabet-feedback")
+                .id("alphabet-feedback")
+            }
         }
         .id(questionIndex)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Button(isLast ? "결과 보기" : "다음 문제") {
+            Button(alphabetMode != nil && !isChecked ? "정답 확인" : isLast ? "결과 보기" : "다음 문제") {
                 guard let selection else { return }
+                if alphabetMode != nil && !isChecked {
+                    isChecked = true
+                    let outcome = selection == question.correct ? "정답" : "오답"
+                    AccessibilityNotification.Announcement("\(outcome). \(question.explanation)").post()
+                    return
+                }
                 let updated = answers + [selection]
                 if isLast {
-                    submit(Attempt(chapter: chapter.id, answers: updated, questions: lesson.questions))
+                    submit(Attempt(chapter: chapter.id, answers: updated, questions: questions, alphabetMode: alphabetMode))
                 } else {
                     answers = updated
                     self.selection = nil
+                    isChecked = false
                     questionIndex += 1
                 }
             }
@@ -302,7 +513,7 @@ struct PracticeScreen: View {
             .padding(.vertical, 8)
             .background(StudyColor.canvas)
         }
-        .navigationTitle("문법 연습")
+        .navigationTitle(alphabetMode?.title ?? "문법 연습")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -380,6 +591,9 @@ struct ResultsScreen: View {
         StudyScroll {
             VStack(alignment: .leading, spacing: 8) {
                 Text(chapter.label).font(.subheadline.bold())
+                if let mode = attempt.alphabetMode {
+                    Text(mode.title).font(.headline)
+                }
                 Text("\(attempt.score) / \(attempt.questions.count)")
                     .font(.largeTitle.bold().monospacedDigit())
                     .accessibilityIdentifier("result-score")

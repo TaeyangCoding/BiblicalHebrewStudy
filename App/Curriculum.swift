@@ -25,7 +25,7 @@ struct Part: Identifiable {
 
     static let all: [Part] = [
         Part(1, "글자에서 낱말로", startingAt: 1, [
-            "자음 읽기와 끝글자", "모음 부호 읽기", "음절을 나누어 읽기"
+            "히브리어 알파벳", "모음 부호 읽기", "음절을 나누어 읽기"
         ]),
         Part(2, "낱말에서 구절로", startingAt: 4, [
             "명사의 성과 수", "정관사와 연결하는 바브", "전치사와 목적어 표지", "형용사의 수식과 서술",
@@ -131,19 +131,71 @@ struct Lesson {
     }
 }
 
+struct HebrewLetter: Identifiable {
+    let glyph: String
+    let name: String
+    let final: String?
+    var id: String { glyph }
+
+    private init(_ glyph: String, _ name: String, final: String? = nil) {
+        self.glyph = glyph
+        self.name = name
+        self.final = final
+    }
+
+    // Basic consonants and final forms follow Barrick & Busenitz, chapter 1.
+    static let all: [Self] = [
+        .init("א", "알레프"), .init("ב", "베트"), .init("ג", "기멜"), .init("ד", "달레트"),
+        .init("ה", "헤"), .init("ו", "바브"), .init("ז", "자인"), .init("ח", "헤트"),
+        .init("ט", "테트"), .init("י", "요드"), .init("כ", "카프", final: "ך"),
+        .init("ל", "라메드"), .init("מ", "멤", final: "ם"), .init("נ", "눈", final: "ן"),
+        .init("ס", "사메크"), .init("ע", "아인"), .init("פ", "페", final: "ף"),
+        .init("צ", "차데", final: "ץ"), .init("ק", "코프"), .init("ר", "레시"),
+        .init("ש", "쉰"), .init("ת", "타브")
+    ]
+}
+
+enum AlphabetQuizMode: String, Codable, Hashable, CaseIterable {
+    case name, shape
+
+    var title: String {
+        switch self {
+        case .name: "이름 맞히기"
+        case .shape: "모양 맞히기"
+        }
+    }
+
+    func makeQuestions() -> [Lesson.Question] {
+        HebrewLetter.all.shuffled().map { letter in
+            var choices = Array(HebrewLetter.all.filter { $0.id != letter.id }.shuffled().prefix(3))
+            let correctIndex = Int.random(in: 0...choices.count)
+            choices.insert(letter, at: correctIndex)
+            return Lesson.Question(
+                self == .name ? "이 글자의 이름은 무엇인가요?" : letter.name,
+                self == .name ? letter.glyph : nil,
+                choices.map { self == .name ? $0.name : $0.glyph },
+                correct: correctIndex,
+                "\(letter.glyph)는 \(letter.name)입니다."
+            )
+        }
+    }
+}
+
 struct Attempt: Codable, Hashable, Identifiable {
     let id: UUID
     let chapter: Int
     let date: Date
     let answers: [Int]
     let questions: [GradedQuestion]
+    let alphabetMode: AlphabetQuizMode?
 
-    init(chapter: Int, answers: [Int], questions: [Lesson.Question]) {
+    init(chapter: Int, answers: [Int], questions: [Lesson.Question], alphabetMode: AlphabetQuizMode? = nil) {
         self.id = UUID()
         self.chapter = chapter
         self.date = Date()
         self.answers = answers
         self.questions = questions.map(GradedQuestion.init)
+        self.alphabetMode = alphabetMode
     }
 
     var score: Int {

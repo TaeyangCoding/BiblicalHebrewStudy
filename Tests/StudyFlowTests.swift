@@ -2,6 +2,46 @@ import XCTest
 
 final class StudyFlowTests: XCTestCase {
     @MainActor
+    func testAlphabetQuizModesAndWritingFromGrammarTab() throws {
+        let app = launchIsolatedApp()
+        app.tabBars.buttons["문법"].tap()
+        try reveal(element("chapter-1", in: app), in: app).tap()
+
+        for mode in ["name", "shape"] {
+            try reveal(element("alphabet-quiz-\(mode)", in: app), in: app).tap()
+            for _ in 0..<22 {
+                for index in 0..<4 {
+                    XCTAssertTrue(element("option-\(index)", in: app).exists)
+                }
+                let submit = element("submit-answer", in: app)
+                XCTAssertFalse(submit.isEnabled)
+                try reveal(element("option-0", in: app), in: app).tap()
+                submit.tap()
+                XCTAssertTrue(element("alphabet-feedback", in: app).waitForExistence(timeout: 5))
+                submit.tap()
+            }
+            let score = element("result-score", in: app)
+            XCTAssertTrue(score.waitForExistence(timeout: 5))
+            XCTAssertTrue(score.label.replacingOccurrences(of: " ", with: "").hasSuffix("/22"))
+            app.navigationBars.buttons.firstMatch.tap()
+        }
+
+        try reveal(element("alphabet-writing", in: app), in: app).tap()
+        let canvas = try reveal(element("alphabet-writing-pad", in: app), in: app)
+        let clear = element("alphabet-writing-clear", in: app)
+        XCTAssertFalse(clear.isEnabled)
+        canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.30))
+            .press(forDuration: 0.05, thenDragTo: canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.68)))
+        XCTAssertTrue(clear.isEnabled)
+        try reveal(clear, in: app).tap()
+        XCTAssertFalse(clear.isEnabled)
+        for _ in 0..<22 {
+            try reveal(element("alphabet-writing-next", in: app), in: app).tap()
+        }
+        XCTAssertTrue(element("alphabet-writing-complete", in: app).waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testCopyStudyAndPersistGradedAttempt() throws {
         let app = launchIsolatedApp()
         let verse = element("verse", in: app)

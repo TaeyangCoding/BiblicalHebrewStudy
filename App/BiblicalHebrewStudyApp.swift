@@ -37,6 +37,8 @@ enum StudyTypography {
 enum StudyRoute: Hashable {
     case chapter(Chapter.ID)
     case practice(Chapter.ID)
+    case alphabetQuiz(AlphabetQuizMode)
+    case alphabetWriting
     case results(Attempt)
     case support
     case notice(StudyNotice)
@@ -124,12 +126,18 @@ struct StudyView: View {
             }
         case .practice(let id):
             if let chapter = chapter(id), let lesson = chapter.lesson {
-                PracticeScreen(chapter: chapter, lesson: lesson) { save($0, path: path) }
+                PracticeScreen(chapter: chapter, questions: lesson.questions) { save($0, path: path) }
             }
+        case .alphabetQuiz(let mode):
+            if let chapter = chapter(1) {
+                AlphabetQuizScreen(chapter: chapter, mode: mode) { save($0, path: path) }
+            }
+        case .alphabetWriting:
+            AlphabetWritingScreen()
         case .results(let attempt):
             if let chapter = chapter(attempt.chapter) {
                 ResultsScreen(chapter: chapter, attempt: attempt, retry: {
-                    path.wrappedValue = Array(path.wrappedValue.dropLast()) + [.practice(chapter.id)]
+                    path.wrappedValue = Array(path.wrappedValue.dropLast()) + [practiceRoute(for: attempt)]
                 }, showHistory: showHistory)
             }
         case .support:
@@ -161,10 +169,14 @@ struct StudyView: View {
     }
 
     private func save(_ attempt: Attempt, path: Binding<[StudyRoute]>) {
-        guard path.wrappedValue.last == .practice(attempt.chapter),
+        guard path.wrappedValue.last == practiceRoute(for: attempt),
               let encoded = try? JSONEncoder().encode([attempt] + attempts) else { return }
         storedAttempts = encoded
         path.wrappedValue = Array(path.wrappedValue.dropLast()) + [.results(attempt)]
+    }
+
+    private func practiceRoute(for attempt: Attempt) -> StudyRoute {
+        attempt.alphabetMode.map(StudyRoute.alphabetQuiz) ?? .practice(attempt.chapter)
     }
 }
 
