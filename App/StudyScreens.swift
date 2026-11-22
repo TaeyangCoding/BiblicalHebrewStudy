@@ -34,8 +34,7 @@ struct HomeScreen: View {
                             .foregroundStyle(.secondary)
                     }
                     NavigationLink(value: StudyRoute.chapter(nextChapter.id)) {
-                        Text(completedCount == 0 ? "1강 시작" : "이어서 학습")
-                            .frame(maxWidth: .infinity, minHeight: 30)
+                        PrimaryActionLabel(title: completedCount == 0 ? "1강 시작" : "이어서 학습")
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)

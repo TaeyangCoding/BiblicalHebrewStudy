@@ -227,8 +227,7 @@ struct VocabularyScreen: View {
                     onShowStudyHistory: onShowStudyHistory
                 )
             } label: {
-                Text("단어 카드 시작")
-                    .frame(maxWidth: .infinity, minHeight: 30)
+                PrimaryActionLabel(title: "단어 카드 시작")
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
@@ -564,7 +563,7 @@ private struct VocabularyPracticeScreen: View {
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier("vocabulary-again")
                 Button { advance(.remembered) } label: {
-                    Text("기억했어요").frame(maxWidth: .infinity, minHeight: 30)
+                    PrimaryActionLabel(title: "기억했어요")
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(StudyColor.button)
@@ -573,7 +572,7 @@ private struct VocabularyPracticeScreen: View {
             .controlSize(.large)
         } else {
             Button { revealed = true } label: {
-                Text("답 보기").frame(maxWidth: .infinity, minHeight: 30)
+                PrimaryActionLabel(title: "답 보기")
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)

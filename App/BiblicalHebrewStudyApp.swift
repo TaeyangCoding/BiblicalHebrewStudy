@@ -274,6 +274,17 @@ struct HebrewText: View {
     }
 }
 
+struct PrimaryActionLabel: View {
+    let title: String
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Text(title)
+            .foregroundStyle(isEnabled ? Color.white : Color.secondary)
+            .frame(maxWidth: .infinity, minHeight: 30)
+    }
+}
+
 struct RaisedAction: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
 
