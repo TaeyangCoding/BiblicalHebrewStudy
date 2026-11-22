@@ -2,6 +2,123 @@ import XCTest
 
 final class StudyFlowTests: XCTestCase {
     @MainActor
+    func testAlphabetShortSetAndHiddenWritingExample() throws {
+        let app = launchIsolatedApp()
+        app.tabBars.buttons["문법"].tap()
+        try reveal(element("chapter-1", in: app), in: app).tap()
+        try reveal(element("alphabet-group-picker", in: app), in: app).tap()
+        app.buttons["1–5번째 글자"].tap()
+        try reveal(element("alphabet-writing", in: app), in: app).tap()
+        XCTAssertTrue(app.staticTexts["글자 1 / 5"].exists)
+        let toggle = element("alphabet-writing-toggle-example", in: app)
+        let example = element("alphabet-writing-example", in: app)
+        XCTAssertEqual(example.label, "א")
+        try reveal(toggle, in: app).tap()
+        XCTAssertFalse(example.exists)
+        try reveal(element("alphabet-writing-next", in: app), in: app).tap()
+        XCTAssertFalse(example.exists)
+        try reveal(toggle, in: app).tap()
+        XCTAssertEqual(example.label, "ב")
+        for _ in 0..<4 {
+            try reveal(element("alphabet-writing-next", in: app), in: app).tap()
+        }
+        XCTAssertTrue(element("alphabet-writing-complete", in: app).exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        try reveal(element("alphabet-quiz-name", in: app), in: app).tap()
+        XCTAssertTrue(app.staticTexts["문제 1 / 5"].exists)
+    }
+
+    @MainActor
+    func testVowelCardsQuizModesAndWritingFromGrammarTab() throws {
+        let app = launchIsolatedApp()
+        app.tabBars.buttons["문법"].tap()
+        try reveal(element("chapter-2", in: app), in: app).tap()
+        try reveal(element("vowel-recall", in: app), in: app).tap()
+
+        for index in 0..<14 {
+            XCTAssertTrue(element("vowel-recall-example", in: app).exists)
+            XCTAssertFalse(element("vowel-recall-answer", in: app).exists)
+            try reveal(element("vowel-recall-reveal", in: app), in: app).tap()
+            XCTAssertTrue(element("vowel-recall-answer", in: app).exists)
+            let action = index == 0 ? "vowel-recall-missed" : "vowel-recall-remembered"
+            try reveal(element(action, in: app), in: app).tap()
+        }
+        XCTAssertTrue(element("vowel-recall-complete", in: app).exists)
+        try reveal(element("vowel-recall-review", in: app), in: app).tap()
+        XCTAssertEqual(element("vowel-recall-example", in: app).label, "אַ")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        for (mode, optionCount) in [("sound", 4), ("name", 4), ("category", 3)] {
+            try reveal(element("vowel-quiz-\(mode)", in: app), in: app).tap()
+            let labels = (0..<optionCount).map { element("option-\($0)", in: app).label }
+            XCTAssertEqual(Set(labels).count, optionCount)
+            XCTAssertFalse(element("option-\(optionCount)", in: app).exists)
+            try reveal(element("option-0", in: app), in: app).tap()
+            try reveal(element("submit-answer", in: app), in: app).tap()
+            XCTAssertTrue(element("vowel-feedback", in: app).exists)
+            app.navigationBars.buttons.firstMatch.tap()
+        }
+
+        try reveal(element("vowel-writing", in: app), in: app).tap()
+        XCTAssertEqual(element("vowel-writing-example", in: app).label, "אַ")
+        try reveal(element("vowel-writing-toggle-example", in: app), in: app).tap()
+        XCTAssertFalse(element("vowel-writing-example", in: app).exists)
+    }
+
+    @MainActor
+    func testAlphabetPronunciationFallbackAndMissedRecall() throws {
+        let app = launchIsolatedApp(noHebrewVoice: true)
+        app.tabBars.buttons["문법"].tap()
+        try reveal(element("chapter-1", in: app), in: app).tap()
+        try reveal(element("alphabet-quiz-listen", in: app), in: app).tap()
+        XCTAssertTrue(element("alphabet-listen-no-voice", in: app).waitForExistence(timeout: 5))
+        XCTAssertFalse(element("option-0", in: app).exists)
+        try reveal(element("alphabet-listen-fallback", in: app), in: app).tap()
+
+        for index in 0..<22 {
+            XCTAssertTrue(element("alphabet-recall-glyph", in: app).exists)
+            XCTAssertFalse(element("alphabet-recall-answer", in: app).exists)
+            try reveal(element("alphabet-recall-reveal", in: app), in: app).tap()
+            XCTAssertTrue(element("alphabet-recall-no-voice", in: app).exists)
+            XCTAssertFalse(element("alphabet-recall-play", in: app).exists)
+            let action = index == 0 ? "alphabet-recall-missed" : "alphabet-recall-remembered"
+            try reveal(element(action, in: app), in: app).tap()
+        }
+        XCTAssertTrue(element("alphabet-recall-complete", in: app).waitForExistence(timeout: 5))
+        try reveal(element("alphabet-recall-review", in: app), in: app).tap()
+        XCTAssertEqual(element("alphabet-recall-glyph", in: app).label, "א")
+        try reveal(element("alphabet-recall-reveal", in: app), in: app).tap()
+        XCTAssertEqual(element("alphabet-recall-answer", in: app).label, "알레프")
+        try reveal(element("alphabet-recall-remembered", in: app), in: app).tap()
+        XCTAssertTrue(element("alphabet-recall-complete", in: app).exists)
+        XCTAssertFalse(element("alphabet-recall-review", in: app).exists)
+    }
+
+    @MainActor
+    func testAlphabetListeningPlaybackAndFeedbackWithHebrewVoice() throws {
+        let app = launchIsolatedApp()
+        app.tabBars.buttons["문법"].tap()
+        try reveal(element("chapter-1", in: app), in: app).tap()
+        try reveal(element("alphabet-quiz-listen", in: app), in: app).tap()
+        try XCTSkipIf(element("alphabet-listen-no-voice", in: app).exists, "Requires a Hebrew system voice")
+        let play = try reveal(element("alphabet-listen-play", in: app), in: app)
+        let option = element("option-0", in: app)
+        XCTAssertFalse(option.isEnabled)
+        XCTAssertFalse(element("alphabet-feedback", in: app).exists)
+        play.tap()
+        XCTAssertEqual(play.label, "다시 듣기")
+        for index in 0..<4 {
+            XCTAssertTrue(element("option-\(index)", in: app).isEnabled)
+        }
+        try reveal(option, in: app).tap()
+        try reveal(element("submit-answer", in: app), in: app).tap()
+        XCTAssertTrue(element("alphabet-feedback", in: app).waitForExistence(timeout: 5))
+        try reveal(element("submit-answer", in: app), in: app).tap()
+        XCTAssertFalse(element("option-0", in: app).isEnabled)
+        XCTAssertEqual(element("alphabet-listen-play", in: app).label, "글자 이름 듣기")
+    }
+
+    @MainActor
     func testAlphabetQuizModesAndWritingFromGrammarTab() throws {
         let app = launchIsolatedApp()
         app.tabBars.buttons["문법"].tap()
@@ -176,9 +293,10 @@ final class StudyFlowTests: XCTestCase {
     }
 
     @MainActor
-    private func launchIsolatedApp() -> XCUIApplication {
+    private func launchIsolatedApp(noHebrewVoice: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["STUDY_TEST_DEFAULTS"] = "StudyFlowTests.\(UUID().uuidString)"
+        if noHebrewVoice { app.launchEnvironment["STUDY_TEST_NO_HEBREW_VOICE"] = "1" }
         app.launch()
         return app
     }

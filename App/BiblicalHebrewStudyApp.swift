@@ -37,8 +37,13 @@ enum StudyTypography {
 enum StudyRoute: Hashable {
     case chapter(Chapter.ID)
     case practice(Chapter.ID)
-    case alphabetQuiz(AlphabetQuizMode)
-    case alphabetWriting
+    case alphabetQuiz(AlphabetQuizMode, AlphabetGroup)
+    case practiceReview(Attempt)
+    case alphabetRecall(AlphabetGroup)
+    case alphabetWriting(AlphabetGroup)
+    case vowelQuiz(VowelQuizMode)
+    case vowelRecall
+    case vowelWriting
     case results(Attempt)
     case support
     case notice(StudyNotice)
@@ -128,16 +133,37 @@ struct StudyView: View {
             if let chapter = chapter(id), let lesson = chapter.lesson {
                 PracticeScreen(chapter: chapter, questions: lesson.questions) { save($0, path: path) }
             }
-        case .alphabetQuiz(let mode):
+        case .alphabetQuiz(let mode, let group):
             if let chapter = chapter(1) {
-                AlphabetQuizScreen(chapter: chapter, mode: mode) { save($0, path: path) }
+                AlphabetQuizScreen(chapter: chapter, mode: mode, group: group) { save($0, path: path) }
             }
-        case .alphabetWriting:
-            AlphabetWritingScreen()
+        case .practiceReview(let attempt):
+            if let chapter = chapter(attempt.chapter), attempt.hasMissedPracticeQuestions {
+                if let mode = attempt.alphabetMode {
+                    AlphabetQuizScreen(chapter: chapter, mode: mode, group: attempt.alphabetGroup ?? .all,
+                                       review: attempt) { save($0, path: path) }
+                } else if let mode = attempt.vowelMode {
+                    VowelQuizScreen(chapter: chapter, mode: mode, review: attempt) { save($0, path: path) }
+                }
+            }
+        case .alphabetRecall(let group):
+            AlphabetRecallScreen(group: group)
+        case .alphabetWriting(let group):
+            HandwritingScreen(items: group.letters.map { .init(name: $0.name, glyph: $0.glyph) })
+        case .vowelQuiz(let mode):
+            if let chapter = chapter(2) {
+                VowelQuizScreen(chapter: chapter, mode: mode) { save($0, path: path) }
+            }
+        case .vowelRecall:
+            VowelRecallScreen()
+        case .vowelWriting:
+            HandwritingScreen(items: HebrewVowel.all.map { .init(name: $0.name, glyph: $0.example) }, isVowel: true)
         case .results(let attempt):
             if let chapter = chapter(attempt.chapter) {
                 ResultsScreen(chapter: chapter, attempt: attempt, retry: {
                     path.wrappedValue = Array(path.wrappedValue.dropLast()) + [practiceRoute(for: attempt)]
+                }, reviewMissed: {
+                    path.wrappedValue = Array(path.wrappedValue.dropLast()) + [.practiceReview(attempt)]
                 }, showHistory: showHistory)
             }
         case .support:
@@ -169,14 +195,25 @@ struct StudyView: View {
     }
 
     private func save(_ attempt: Attempt, path: Binding<[StudyRoute]>) {
-        guard path.wrappedValue.last == practiceRoute(for: attempt),
+        let currentRoute = path.wrappedValue.last
+        let isReview: Bool
+        if case .practiceReview(let previous) = currentRoute {
+            isReview = practiceRoute(for: previous) == practiceRoute(for: attempt)
+        } else {
+            isReview = false
+        }
+        guard currentRoute == practiceRoute(for: attempt) || isReview,
               let encoded = try? JSONEncoder().encode([attempt] + attempts) else { return }
         storedAttempts = encoded
         path.wrappedValue = Array(path.wrappedValue.dropLast()) + [.results(attempt)]
     }
 
     private func practiceRoute(for attempt: Attempt) -> StudyRoute {
-        attempt.alphabetMode.map(StudyRoute.alphabetQuiz) ?? .practice(attempt.chapter)
+        if let mode = attempt.alphabetMode {
+            return .alphabetQuiz(mode, attempt.alphabetGroup ?? .all)
+        }
+        if let mode = attempt.vowelMode { return .vowelQuiz(mode) }
+        return .practice(attempt.chapter)
     }
 }
 

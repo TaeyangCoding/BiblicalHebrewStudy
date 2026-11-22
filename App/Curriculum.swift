@@ -134,49 +134,208 @@ struct Lesson {
 struct HebrewLetter: Identifiable {
     let glyph: String
     let name: String
+    let spokenName: String
+    let pronunciationHint: String?
     let final: String?
     var id: String { glyph }
 
-    private init(_ glyph: String, _ name: String, final: String? = nil) {
+    private init(_ glyph: String, _ name: String, _ spokenName: String,
+                 final: String? = nil, pronunciationHint: String? = nil) {
         self.glyph = glyph
         self.name = name
+        self.spokenName = spokenName
+        self.pronunciationHint = pronunciationHint
         self.final = final
     }
 
     // Basic consonants and final forms follow Barrick & Busenitz, chapter 1.
     static let all: [Self] = [
-        .init("א", "알레프"), .init("ב", "베트"), .init("ג", "기멜"), .init("ד", "달레트"),
-        .init("ה", "헤"), .init("ו", "바브"), .init("ז", "자인"), .init("ח", "헤트"),
-        .init("ט", "테트"), .init("י", "요드"), .init("כ", "카프", final: "ך"),
-        .init("ל", "라메드"), .init("מ", "멤", final: "ם"), .init("נ", "눈", final: "ן"),
-        .init("ס", "사메크"), .init("ע", "아인"), .init("פ", "페", final: "ף"),
-        .init("צ", "차데", final: "ץ"), .init("ק", "코프"), .init("ר", "레시"),
-        .init("ש", "쉰"), .init("ת", "타브")
+        .init("א", "알레프", "אָלֶף"), .init("ב", "베트", "בֵּית"), .init("ג", "기멜", "גִּימֶל"),
+        .init("ד", "달레트", "דָּלֶת"), .init("ה", "헤", "הֵא"), .init("ו", "바브", "וָו"),
+        .init("ז", "자인", "זַיִן"), .init("ח", "헤트", "חֵית"), .init("ט", "테트", "טֵית"),
+        .init("י", "요드", "יוֹד"), .init("כ", "카프", "כָּף", final: "ך"), .init("ל", "라메드", "לָמֶד"),
+        .init("מ", "멤", "מֵם", final: "ם"), .init("נ", "눈", "נוּן", final: "ן"), .init("ס", "사메크", "סָמֶךְ"),
+        .init("ע", "아인", "עַיִן"), .init("פ", "페", "פֵּא", final: "ף"),
+        .init("צ", "차데", "צָדִי", final: "ץ", pronunciationHint: "차디"),
+        .init("ק", "코프", "קוֹף"), .init("ר", "레시", "רֵישׁ", pronunciationHint: "레쉬"),
+        .init("ש", "쉰", "שִׁין", pronunciationHint: "신"), .init("ת", "타브", "תָּו")
     ]
 }
 
+enum AlphabetGroup: String, CaseIterable, Codable, Hashable {
+    case all, first, second, third, fourth
+
+    private var range: Range<Int> {
+        switch self {
+        case .all: 0..<HebrewLetter.all.count
+        case .first: 0..<5
+        case .second: 5..<11
+        case .third: 11..<17
+        case .fourth: 17..<22
+        }
+    }
+
+    var letters: [HebrewLetter] { Array(HebrewLetter.all[range]) }
+    var title: String {
+        self == .all ? "전체 22자" : "\(range.lowerBound + 1)–\(range.upperBound)번째 글자"
+    }
+}
+
 enum AlphabetQuizMode: String, Codable, Hashable, CaseIterable {
-    case name, shape
+    case name, shape, listen
 
     var title: String {
         switch self {
         case .name: "이름 맞히기"
         case .shape: "모양 맞히기"
+        case .listen: "이름 듣고 글자 고르기"
         }
     }
 
-    func makeQuestions() -> [Lesson.Question] {
-        HebrewLetter.all.shuffled().map { letter in
-            var choices = Array(HebrewLetter.all.filter { $0.id != letter.id }.shuffled().prefix(3))
+    private func prompt(for letter: HebrewLetter) -> String {
+        switch self {
+        case .name: "이 글자의 이름은 무엇인가요?"
+        case .shape: letter.name
+        case .listen: "들은 이름에 맞는 글자를 고르세요."
+        }
+    }
+
+    func makeQuestions(group: AlphabetGroup = .all) -> [Lesson.Question] {
+        let letters = group.letters
+        return letters.shuffled().map { letter in
+            var choices = Array(letters.filter { $0.id != letter.id }.shuffled().prefix(3))
             let correctIndex = Int.random(in: 0...choices.count)
             choices.insert(letter, at: correctIndex)
             return Lesson.Question(
-                self == .name ? "이 글자의 이름은 무엇인가요?" : letter.name,
+                prompt(for: letter),
                 self == .name ? letter.glyph : nil,
                 choices.map { self == .name ? $0.name : $0.glyph },
                 correct: correctIndex,
                 "\(letter.glyph)는 \(letter.name)입니다."
             )
+        }
+    }
+}
+
+struct RecallRound<Item> {
+    private(set) var items: [Item]
+    private(set) var index = 0
+    private(set) var missed: [Item] = []
+
+    init(_ items: [Item]) {
+        self.items = items
+    }
+
+    var current: Item? {
+        items.indices.contains(index) ? items[index] : nil
+    }
+
+    mutating func grade(remembered: Bool) {
+        guard let current else { return }
+        if !remembered { missed.append(current) }
+        index += 1
+    }
+
+    mutating func retryMissed() {
+        guard current == nil, !missed.isEmpty else { return }
+        items = missed.shuffled()
+        index = 0
+        missed = []
+    }
+}
+
+struct HebrewVowel: Identifiable {
+    enum Sound: String, CaseIterable {
+        case a = "아", e = "에", i = "이", o = "오", u = "우"
+    }
+
+    enum Category: String, CaseIterable {
+        case long = "장모음", short = "단모음", reduced = "축약 모음"
+    }
+
+    let name: String
+    let example: String
+    let sound: Sound
+    let category: Category
+    let explanation: String
+    let word: String?
+    let context: String?
+    var id: String { name }
+
+    private init(_ name: String, _ example: String, _ sound: Sound, _ category: Category, _ explanation: String,
+                 word: String? = nil, context: String? = nil) {
+        self.name = name
+        self.example = example
+        self.sound = sound
+        self.category = category
+        self.explanation = explanation
+        self.word = word
+        self.context = context
+    }
+
+    var display: String { word ?? example }
+    var answer: String { "\(name) · \(sound.rawValue) 계열 · \(category.rawValue). \(explanation)" }
+
+    // Introductory categories follow Barrick & Busenitz, chapters 2, 4 and 5.
+    static let all: [Self] = [
+        .init("파타흐", "אַ", .a, .short, "글자 아래 짧은 가로획으로 표시합니다."),
+        .init("큰 카메츠", "אָ", .a, .long, "이 단어의 강세 있는 닫힌 음절에서 아 계열입니다.",
+              word: "יָד", context: "‘손’을 뜻하는 이 단어의 첫 모음을 보세요."),
+        .init("세골", "אֶ", .e, .short, "글자 아래 점 세 개가 삼각형을 이룹니다."),
+        .init("체레", "אֵ", .e, .long, "글자 아래 두 점이 가로로 나란합니다."),
+        .init("히렉", "אִ", .i, .short, "입문 분류표에서 아래 점 한 개로 적는 기본 히렉을 이렇게 익힙니다."),
+        .init("히렉 요드", "אִי", .i, .long, "아래 점 다음에 요드가 모음 글자로 쓰인 예입니다."),
+        .init("홀렘", "אֹ", .o, .long, "글자 위의 점이 오 계열 모음입니다."),
+        .init("홀렘-바브", "אוֹ", .o, .long, "이 표기에서는 바브 위의 점이 오 계열을 나타냅니다."),
+        .init("작은 카메츠", "אׇ", .o, .short, "‘지혜’의 첫 음절에서 오 계열입니다. 판본에 따라 큰 카메츠와 같은 모양으로 적히므로 단어와 음절을 함께 확인하세요.",
+              word: "חׇכְמָה", context: "‘지혜’를 뜻하는 이 단어의 첫 모음을 보세요."),
+        .init("키부츠", "אֻ", .u, .short, "글자 아래 점 세 개가 비스듬히 놓입니다."),
+        .init("슈렉", "אוּ", .u, .long, "이 표기에서는 바브 가운데 점이 우 계열 모음을 나타냅니다."),
+        .init("하타프 파타흐", "אֲ", .a, .reduced, "쉐바와 파타흐가 나란히 붙어 아 계열을 나타냅니다."),
+        .init("하타프 세골", "אֱ", .e, .reduced, "쉐바와 세골이 나란히 붙어 에 계열을 나타냅니다."),
+        .init("하타프 카메츠", "אֳ", .o, .reduced, "쉐바와 카메츠 모양이 나란히 붙은 오 계열입니다. 작은 카메츠와 별개입니다.")
+    ]
+}
+
+enum VowelQuizMode: String, Codable, Hashable, CaseIterable {
+    case sound, name, category
+
+    var title: String {
+        switch self {
+        case .sound: "한글 소리 고르기"
+        case .name: "모음 이름 맞히기"
+        case .category: "모음 분류 맞히기"
+        }
+    }
+
+    private var prompt: String {
+        switch self {
+        case .sound: "어떤 한글 소리에 가장 가까운가요?"
+        case .name: "이 모음 표기의 이름은 무엇인가요?"
+        case .category: "입문 문법에서 어느 분류에 속하나요?"
+        }
+    }
+
+    func makeQuestions() -> [Lesson.Question] {
+        HebrewVowel.all.shuffled().map { vowel in
+            let answer: String
+            let possibleOptions: [String]
+            switch self {
+            case .sound:
+                answer = vowel.sound.rawValue
+                possibleOptions = HebrewVowel.Sound.allCases.map(\.rawValue)
+            case .name:
+                answer = vowel.name
+                possibleOptions = HebrewVowel.all.map(\.name)
+            case .category:
+                answer = vowel.category.rawValue
+                possibleOptions = HebrewVowel.Category.allCases.map(\.rawValue)
+            }
+            var options = Array(possibleOptions.filter { $0 != answer }.shuffled().prefix(3))
+            let correct = Int.random(in: 0...options.count)
+            options.insert(answer, at: correct)
+            let questionPrompt = vowel.context.map { "\(prompt) \($0)" } ?? prompt
+            return Lesson.Question(questionPrompt, vowel.display, options, correct: correct, vowel.answer)
         }
     }
 }
@@ -188,18 +347,39 @@ struct Attempt: Codable, Hashable, Identifiable {
     let answers: [Int]
     let questions: [GradedQuestion]
     let alphabetMode: AlphabetQuizMode?
+    let alphabetGroup: AlphabetGroup?
+    let vowelMode: VowelQuizMode?
 
-    init(chapter: Int, answers: [Int], questions: [Lesson.Question], alphabetMode: AlphabetQuizMode? = nil) {
+    init(chapter: Int, answers: [Int], questions: [Lesson.Question],
+         alphabetMode: AlphabetQuizMode? = nil, alphabetGroup: AlphabetGroup? = nil,
+         vowelMode: VowelQuizMode? = nil) {
         self.id = UUID()
         self.chapter = chapter
         self.date = Date()
         self.answers = answers
         self.questions = questions.map(GradedQuestion.init)
         self.alphabetMode = alphabetMode
+        self.alphabetGroup = alphabetGroup
+        self.vowelMode = vowelMode
     }
 
     var score: Int {
         zip(answers, questions).filter { $0.0 == $0.1.correct }.count
+    }
+
+    var missedPracticeQuestions: [Lesson.Question] {
+        guard alphabetMode != nil || vowelMode != nil else { return [] }
+        return zip(answers, questions).compactMap { answer, question in
+            guard answer != question.correct else { return nil }
+            let order = question.options.indices.shuffled()
+            guard let correct = order.firstIndex(of: question.correct) else { return nil }
+            return Lesson.Question(question.prompt, question.hebrew, order.map { question.options[$0] },
+                                   correct: correct, question.explanation)
+        }
+    }
+
+    var hasMissedPracticeQuestions: Bool {
+        (alphabetMode != nil || vowelMode != nil) && score < questions.count
     }
 
     // Keep the questions as answered so later content edits cannot change past results.
