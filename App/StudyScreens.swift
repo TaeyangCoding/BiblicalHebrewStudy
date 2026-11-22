@@ -12,71 +12,81 @@ struct HomeScreen: View {
         Part.availableChapters.first { latestAttempts[$0.id] == nil }
     }
 
+    private var completedCount: Int {
+        Part.availableChapters.count { latestAttempts[$0.id] != nil }
+    }
+
     var body: some View {
         StudyScroll {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("성서 히브리어")
-                    .font(.largeTitle.bold())
-                    .accessibilityAddTraits(.isHeader)
-                Text("문법 36장 · 현재 1–11장 학습 가능")
-                    .font(.subheadline)
-                    .foregroundStyle(StudyColor.accent)
-            }
+            Text("성서 히브리어")
+                .font(.largeTitle.bold())
+                .accessibilityAddTraits(.isHeader)
 
-            VStack(alignment: .leading, spacing: 14) {
-                Text("문법 주제 학습").sectionTitle()
-                ProgressView(value: Double(latestAttempts.count), total: Double(Part.availableChapters.count))
-                    .accessibilityLabel("학습한 장")
-                    .accessibilityValue("\(latestAttempts.count)장 완료")
-                Text("완료 \(latestAttempts.count) / \(Part.availableChapters.count)장")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                if let nextChapter, !latestAttempts.isEmpty {
-                    NavigationLink("이어서 학습 · \(nextChapter.id)장", value: StudyRoute.chapter(nextChapter.id))
-                        .buttonStyle(RaisedAction())
+            VStack(alignment: .leading, spacing: 12) {
+                if let nextChapter {
+                    Text(nextChapter.label)
+                        .font(.title2.bold())
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("home-next-lesson")
+                    if completedCount > 0 {
+                        Text("\(Part.availableChapters.count)장 중 \(completedCount)장 완료")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    NavigationLink(value: StudyRoute.chapter(nextChapter.id)) {
+                        Text(completedCount == 0 ? "1강 시작" : "이어서 학습")
+                            .frame(maxWidth: .infinity, minHeight: 30)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .tint(StudyColor.button)
+                    .accessibilityHint(nextChapter.label)
+                    .accessibilityIdentifier("home-start-lesson")
+                } else {
+                    Label("학습 가능한 문법을 모두 마쳤어요", systemImage: "checkmark.circle")
+                        .font(.title3.bold())
+                        .accessibilityIdentifier("home-lessons-completed")
+                    Text("문법 목록에서 다시 볼 장을 고를 수 있어요.")
+                        .foregroundStyle(.secondary)
                 }
-                Button("문법 주제 목록 보기", action: showCatalog)
-                    .buttonStyle(RaisedAction())
-                    .accessibilityIdentifier("catalog-link")
             }
-            .studyCard()
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(StudyColor.leaf, in: RoundedRectangle(cornerRadius: 16))
+
+            VStack(spacing: 0) {
+                shortcut("문법 주제 목록 보기", symbol: "book", identifier: "catalog-link", action: showCatalog)
+                Divider()
+                shortcut("단어 카드와 복습", symbol: "rectangle.on.rectangle", identifier: "vocabulary-link",
+                         action: showVocabulary)
+                Divider()
+                shortcut("학습 기록", symbol: "clock.arrow.circlepath", identifier: "history-link", action: showHistory)
+            }
 
             ExampleCard(example: .openingVerse, home: true)
-
-            Button(action: showVocabulary) {
-                HStack(spacing: 12) {
-                    Image(systemName: "character.book.closed")
-                        .foregroundStyle(StudyColor.accent)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("단어 학습").font(.headline)
-                        Text("단어 목록 보기").font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                }
-                .studyCard()
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("vocabulary-link")
-
-            Button(action: showHistory) {
-                Label("학습 기록", systemImage: "clock.arrow.circlepath")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .studyCard()
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("history-link")
 
             NavigationLink("출처 및 개인정보", value: StudyRoute.support)
                 .font(.footnote)
                 .accessibilityIdentifier("study-support")
         }
         .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private func shortcut(_ title: String, symbol: String, identifier: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                Label(title, systemImage: symbol)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(identifier)
     }
 }
 

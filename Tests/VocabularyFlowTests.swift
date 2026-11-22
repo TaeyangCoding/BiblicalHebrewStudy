@@ -8,6 +8,11 @@ final class VocabularyFlowTests: XCTestCase {
         app.launch()
 
         try reveal("vocabulary-link", in: app).tap()
+        XCTAssertTrue(element("vocabulary-practice", in: app).isHittable)
+        XCTAssertTrue(element("vocabulary-review", in: app).isHittable)
+        XCTAssertTrue(element("vocabulary-scope", in: app).label.contains("55개"))
+        attachScreenshot(of: app, named: "단어 · 카드 시작과 복습")
+
         try reveal("vocabulary-filter-mine", in: app).tap()
         XCTAssertTrue(element("vocabulary-empty", in: app).waitForExistence(timeout: 5))
         try reveal("vocabulary-filter-basic", in: app).tap()
@@ -23,6 +28,7 @@ final class VocabularyFlowTests: XCTestCase {
         secondChapter.tap()
         XCTAssertTrue(element("vocabulary-row-or", in: app).waitForExistence(timeout: 5))
         XCTAssertFalse(element("vocabulary-row-eretz", in: app).exists)
+        XCTAssertTrue(element("vocabulary-scope", in: app).label.contains("5개"))
         try reveal("vocabulary-chapter-picker", in: app).tap()
         app.buttons["모든 장"].tap()
         XCTAssertTrue(element("vocabulary-row-eretz", in: app).waitForExistence(timeout: 5))
@@ -32,17 +38,21 @@ final class VocabularyFlowTests: XCTestCase {
         try goBack(in: app)
 
         try reveal("vocabulary-practice", in: app).tap()
-        try reveal("vocabulary-pronunciation", in: app).tap()
+        XCTAssertFalse(element("vocabulary-pronunciation-reading", in: app).exists)
+        XCTAssertFalse(element("vocabulary-pronunciation-hangul", in: app).exists)
+        XCTAssertFalse(element("vocabulary-session-meaning", in: app).exists)
+        attachScreenshot(of: app, named: "단어 카드 · 앞면")
+        try reveal("vocabulary-reveal", in: app).tap()
         let reading = element("vocabulary-pronunciation-reading", in: app)
         XCTAssertTrue(reading.waitForExistence(timeout: 5))
         XCTAssertTrue(reading.label.contains("erets"))
         let hangul = element("vocabulary-pronunciation-hangul", in: app)
         XCTAssertTrue(hangul.waitForExistence(timeout: 5))
         XCTAssertTrue(hangul.label.contains("에레츠"))
-        XCTAssertFalse(element("vocabulary-session-meaning", in: app).exists)
-        attachScreenshot(of: app, named: "암기 카드 · 한글과 로마자 읽기")
-        try reveal("vocabulary-pronunciation", in: app).tap()
-        let remembered = try grade(in: app, with: "vocabulary-known")
+        XCTAssertTrue(element("vocabulary-session-meaning", in: app).exists)
+        attachScreenshot(of: app, named: "단어 카드 · 뜻과 읽기")
+        let remembered = element("vocabulary-session-word", in: app).label
+        try reveal("vocabulary-known", in: app).tap()
         let needsPractice = try grade(in: app, with: "vocabulary-again")
         XCTAssertNotEqual(remembered, needsPractice)
         try goBack(in: app)
@@ -122,6 +132,9 @@ final class VocabularyFlowTests: XCTestCase {
     @MainActor
     private func reveal(_ identifier: String, in app: XCUIApplication) throws -> XCUIElement {
         let target = element(identifier, in: app)
+        for _ in 0..<3 where !target.isHittable && target.exists {
+            app.swipeDown()
+        }
         for _ in 0..<5 where !target.isHittable {
             app.swipeUp()
         }

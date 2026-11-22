@@ -2,6 +2,33 @@ import XCTest
 
 final class StudyFlowTests: XCTestCase {
     @MainActor
+    func testHomeStartsFirstLessonAndContinuesToNextLesson() throws {
+        let app = launchIsolatedApp()
+        let next = element("home-next-lesson", in: app)
+        let start = element("home-start-lesson", in: app)
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        XCTAssertTrue(next.label.contains("히브리어 알파벳"))
+        XCTAssertEqual(start.label, "1강 시작")
+        attachScreenshot(of: app, named: "홈 · 첫 강의 진입")
+
+        try reveal(start, in: app).tap()
+        XCTAssertTrue(element("alphabet-quiz-name", in: app).waitForExistence(timeout: 5))
+        try reveal(element("start-practice", in: app), in: app).tap()
+        for selection in [1, 0, 2] {
+            try reveal(element("option-\(selection)", in: app), in: app).tap()
+            try reveal(element("submit-answer", in: app), in: app).tap()
+        }
+        XCTAssertTrue(element("result-score", in: app).waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        XCTAssertTrue(next.label.contains("모음 부호 읽기"))
+        XCTAssertEqual(start.label, "이어서 학습")
+        try reveal(start, in: app).tap()
+        XCTAssertTrue(element("vowel-recall", in: app).waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testAlphabetShortSetAndHiddenWritingExample() throws {
         let app = launchIsolatedApp()
         app.tabBars.buttons["문법"].tap()
@@ -170,6 +197,9 @@ final class StudyFlowTests: XCTestCase {
         XCTAssertTrue(copy.label.contains("복사됨"))
         attachScreenshot(of: app, named: "홈 · 창세기 본문")
 
+        for _ in 0..<4 where !element("catalog-link", in: app).isHittable {
+            app.swipeDown()
+        }
         try reveal(element("catalog-link", in: app), in: app).tap()
         try reveal(element("chapter-1", in: app), in: app).tap()
         try reveal(element("start-practice", in: app), in: app).tap()
@@ -290,6 +320,9 @@ final class StudyFlowTests: XCTestCase {
             let attempt = try reveal(element("attempt-\(chapter)", in: app), in: app)
             XCTAssertTrue(attempt.label.replacingOccurrences(of: " ", with: "").contains("3/3"))
         }
+        app.tabBars.buttons["홈"].tap()
+        XCTAssertTrue(element("home-lessons-completed", in: app).waitForExistence(timeout: 5))
+        XCTAssertFalse(element("home-start-lesson", in: app).exists)
     }
 
     @MainActor

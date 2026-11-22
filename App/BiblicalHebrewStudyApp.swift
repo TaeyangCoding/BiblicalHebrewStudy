@@ -259,16 +259,17 @@ struct StudyScroll<Content: View>: View {
 struct HebrewText: View {
     let value: String
     var compact = false
+    var centered = false
     @ScaledMetric(relativeTo: .title) private var size = 37.0
 
     var body: some View {
-        let pointSize = compact ? size * 0.7 : size
+        let pointSize = centered ? size * 1.5 : compact ? size * 0.7 : size
         Text(value)
             .font(StudyTypography.hebrewFont.map { .custom($0, fixedSize: pointSize) } ?? .system(size: pointSize))
             .lineSpacing(7)
             .padding(.vertical, 3)
-            .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .multilineTextAlignment(centered ? .center : .leading)
+            .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
             .environment(\.layoutDirection, .rightToLeft)
     }
 }
