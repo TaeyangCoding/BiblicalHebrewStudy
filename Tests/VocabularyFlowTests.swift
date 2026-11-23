@@ -2,6 +2,30 @@ import XCTest
 
 final class VocabularyFlowTests: XCTestCase {
     @MainActor
+    func testChapterTwelveVocabularyCardsAndReading() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["STUDY_TEST_DEFAULTS"] = "VocabularyFlowTests.\(UUID().uuidString)"
+        app.launch()
+        app.tabBars.buttons["단어"].tap()
+        try reveal("vocabulary-chapter-picker", in: app).tap()
+        let chapter = app.buttons.matching(NSPredicate(
+            format: "identifier == %@ OR label BEGINSWITH %@", "word-chapter-12", "12장 "
+        )).firstMatch
+        XCTAssertTrue(chapter.waitForExistence(timeout: 5))
+        chapter.tap()
+        XCTAssertTrue(element("vocabulary-scope", in: app).label.contains("12장 단어 · 5개"))
+        try reveal("vocabulary-practice", in: app).tap()
+        XCTAssertEqual(element("vocabulary-session-word", in: app).label, "בָּרָא")
+        XCTAssertEqual(element("vocabulary-session-position", in: app).label, "5장 중 1번째 카드")
+        try reveal("vocabulary-reveal", in: app).tap()
+        XCTAssertTrue(element("vocabulary-session-meaning", in: app).label.contains("창조했다"))
+        XCTAssertTrue(element("vocabulary-pronunciation-hangul", in: app).label.contains("바라"))
+        XCTAssertTrue(element("vocabulary-pronunciation-reading", in: app).label.contains("bara"))
+        try reveal("vocabulary-known", in: app).tap()
+        XCTAssertEqual(element("vocabulary-session-word", in: app).label, "קָרָא")
+    }
+
+    @MainActor
     func testListPracticeReviewAndPersistence() throws {
         let app = XCUIApplication()
         app.launchEnvironment["STUDY_TEST_DEFAULTS"] = "VocabularyFlowTests.\(UUID().uuidString)"
@@ -10,7 +34,7 @@ final class VocabularyFlowTests: XCTestCase {
         try reveal("vocabulary-link", in: app).tap()
         XCTAssertTrue(element("vocabulary-practice", in: app).isHittable)
         XCTAssertTrue(element("vocabulary-review", in: app).isHittable)
-        XCTAssertTrue(element("vocabulary-scope", in: app).label.contains("55개"))
+        XCTAssertTrue(element("vocabulary-scope", in: app).label.contains("60개"))
         attachScreenshot(of: app, named: "단어 · 카드 시작과 복습")
 
         try reveal("vocabulary-filter-mine", in: app).tap()

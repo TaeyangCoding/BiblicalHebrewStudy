@@ -197,7 +197,7 @@ struct ChapterScreen: View {
                     Label("준비 중인 주제입니다", systemImage: "book.closed")
                         .sectionTitle()
                         .accessibilityIdentifier("unavailable-title")
-                    Text("현재 1장부터 11장까지 학습할 수 있습니다.")
+                    Text("지금 학습할 수 있는 장은 \(Part.availableChapters.count)개입니다.")
                         .foregroundStyle(.secondary)
                     Button("문법 주제 목록으로", action: showCatalog)
                         .buttonStyle(RaisedAction())

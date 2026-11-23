@@ -67,7 +67,13 @@ extension VocabularyWord {
         .init(id: "shenei", hebrew: "שְׁנֵי", meaning: "둘 (남성 연계형)", chapter: 11), // Gen 1:16
         .init(id: "hashevii", hebrew: "הַשְּׁבִיעִי", meaning: "일곱째", chapter: 11), // Gen 2:2
         .init(id: "shivat", hebrew: "שִׁבְעַת", meaning: "일곱 (남성 명사 앞의 연계형)", chapter: 11), // Exod 12:15
-        .init(id: "harishon", hebrew: "הָרִאשׁוֹן", meaning: "첫째 (정관사가 붙은 형태)", chapter: 11) // Exod 12:15
+        .init(id: "harishon", hebrew: "הָרִאשׁוֹן", meaning: "첫째 (정관사가 붙은 형태)", chapter: 11), // Exod 12:15
+
+        .init(id: "bara", hebrew: "בָּרָא", meaning: "그가 창조했다", chapter: 12), // Gen 1:1
+        .init(id: "qara", hebrew: "קָרָא", meaning: "그가 불렀다, 이름을 붙였다", chapter: 12), // Gen 1:5
+        .init(id: "shamati", hebrew: "שָׁמַעְתִּי", meaning: "내가 들었다", chapter: 12), // Gen 3:10
+        .init(id: "vayigdal", hebrew: "וַיִּגְדַּל", meaning: "그리고 그가 자랐다", chapter: 12), // Gen 21:8
+        .init(id: "vaagadela", hebrew: "וַאֲגַדְּלָה", meaning: "그리고 내가 크게 하겠다", chapter: 12) // Gen 12:2
     ]
 
     // Learner-oriented reading aids based on the pointed forms above.
@@ -129,7 +135,12 @@ extension VocabularyWord {
         "admat": "admat",
         "yemei": "yemei",
         "shivat": "shiv'at",
-        "harishon": "harishon"
+        "harishon": "harishon",
+        "bara": "bara",
+        "qara": "kara",
+        "shamati": "shamati",
+        "vayigdal": "vayigdal",
+        "vaagadela": "va'agadela"
     ]
 
     // Hangul reading aids approximate the classroom sounds for Korean learners.
@@ -189,6 +200,11 @@ extension VocabularyWord {
         "admat": "아드마트",
         "yemei": "예메이",
         "shivat": "쉬브아트",
-        "harishon": "하리숀"
+        "harishon": "하리숀",
+        "bara": "바라",
+        "qara": "카라",
+        "shamati": "샤마티",
+        "vayigdal": "바이그달",
+        "vaagadela": "바아가델라"
     ]
 }

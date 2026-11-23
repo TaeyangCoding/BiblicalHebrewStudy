@@ -245,6 +245,10 @@ final class StudyFlowTests: XCTestCase {
         back.tap()
 
         try reveal(element("chapter-12", in: app), in: app).tap()
+        _ = try reveal(element("start-practice", in: app), in: app)
+        app.navigationBars.buttons.firstMatch.tap()
+
+        try reveal(element("chapter-13", in: app), in: app).tap()
         XCTAssertTrue(element("unavailable-title", in: app).waitForExistence(timeout: 5))
         XCTAssertFalse(element("start-practice", in: app).exists)
         try reveal(element("unavailable-back-to-catalog", in: app), in: app).tap()
@@ -281,7 +285,7 @@ final class StudyFlowTests: XCTestCase {
             (1, [1, 0, 2]), (2, [1, 0, 2]), (3, [2, 0, 1]),
             (4, [0, 1, 2]), (5, [1, 2, 0]), (6, [0, 2, 1]),
             (7, [1, 2, 0]), (8, [2, 0, 1]), (9, [1, 2, 0]),
-            (10, [2, 0, 1]), (11, [0, 2, 1])
+            (10, [2, 0, 1]), (11, [0, 2, 1]), (12, [1, 2, 0])
         ]
         let app = launchIsolatedApp()
         try reveal(element("catalog-link", in: app), in: app).tap()
