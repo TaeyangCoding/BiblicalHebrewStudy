@@ -1,0 +1,221 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "path": ".gitignore",
+      "mode": 420,
+      "type": "file",
+      "bytes": 46,
+      "sha256": "95603b859d1427decb743c65c8ff595624e396035a5ea0444051fb0ad8af99fd"
+    },
+    {
+      "path": "App",
+      "mode": 493,
+      "type": "directory"
+    },
+    {
+      "path": "App/BiblicalHebrewStudyApp.swift",
+      "mode": 420,
+      "type": "file",
+      "bytes": 11556,
+      "sha256": "83553cc0289b29fb32f71448f6eedce1abbe0b518a471797f3caa397ec98b43d"
+    },
+    {
+      "path": "App/Curriculum.swift",
+      "mode": 420,
+      "type": "file",
+      "bytes": 16023,
+      "sha256": "44cd7e4ac1b5c914fd8f82bc90bb39898adfc4ae149c2b9b06f104488a9953f6"
+    },
+    {
+      "path": "App/Fonts",
+      "mode": 493,
+      "type": "directory"
+    },
+    {
+      "path": "App/Fonts/EzraSIL-Licenses.txt",
+      "mode": 420,
+      "type": "file",
+      "bytes": 5557,
+      "sha256": "d03af2c66d736487ef47c139c9003a37788db8e60241df61b0e8c490f2d11412"
+    },
+    {
+      "path": "App/Fonts/SILEOT.ttf",
+      "mode": 420,
+      "type": "file",
+      "bytes": 155584,
+      "sha256": "53c98ab95d2b5bd615527cdd05da42d7dd77f2690b79c043e9f90753d4930dce"
+    },
+    {
+      "path": "App/HebrewPhotoRecognizer.swift",
+      "mode": 420,
+      "type": "file",
+      "bytes": 4649,
+      "sha256": "b980d71fa14e81e456f15d86537a0966d13dd34c1ca918d09c28c15d48a2fbc8"
+    },
+    {
+      "path": "App/Lessons.swift",
+      "mode": 420,
+      "type": "file",
+      "bytes": 29994,
+      "sha256": "96aa5ef55bc10e53fb465070b4048c83d449c81c54006e37b22bb5fe7892f6f3"
+    },
+    {
+      "path": "App/OCRResources",
+      "mode": 493,
+      "type": "directory"
+    },
+    {
+      "path": "App/OCRResources/Tesseract-Apache-2.0.txt",
+      "mode": 420,
+      "type": "file",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "App/OCRResources/Third-Party-Notices.txt",
+      "mode": 420,
+      "type": "file",
+      "bytes": 27676,
+      "sha256": "a2bfe7834fb984a89ecdf72d8325acf6c7ba3f0de6eb144104ab326c2e21472a"
+    },
+    {
+      "path": "App/OCRResources/heb.traineddata",
+      "mode": 420,
+      "type": "file",
+      "bytes": 961404,
+      "sha256": "11f9e43ab227f786352a50f75c94c2e9906f1baba86d93276da19da7ce0904db"
+    },
+    {
+      "path": "App/StudyScreens.swift",
+      "mode": 420,
+      "type": "file",
+      "bytes": 48652,
+      "sha256": "8abca8be61f3620c60809f523039de5664b9f985b39bd8cd918256c47a035695"
+    },
+    {
+      "path": "App/VocabularyData.swift",
+      "mode": 420,
+      "type": "file",
+      "bytes": 10655,
+      "sha256": "caff3f4dda41e9d12360736a7bfad858b2cb93d051481449252caa0aa7eaf425"
+    },
+    {
+      "path": "App/VocabularyPhotoScreen.swift",
+      "mode": 420,
+      "type": "file",
+      "bytes": 16390,
+      "sha256": "ca68a86920ce70efeaae546f96de18d28c6e92f48f3aa737b2728b2ef88fb1e1"
+    },
+    {
+      "path": "App/VocabularyScreens.swift",
+      "mode": 420,
+      "type": "file",
+      "bytes": 27244,
+      "sha256": "1affef9e51f5e52c33cac9c9add62bf385390694077138f8ed327bd3b418fbfd"
+    },
+    {
+      "path": "App/VocabularyStore.swift",
+      "mode": 420,
+      "type": "file",
+      "bytes": 4236,
+      "sha256": "647c3d280cfa1764fc870a69c992ed6c62d6b44d46a66e74df33619033e4e680"
+    },
+    {
+      "path": "BiblicalHebrewStudy.xcodeproj",
+      "mode": 493,
+      "type": "directory"
+    },
+    {
+      "path": "BiblicalHebrewStudy.xcodeproj/project.pbxproj",
+      "mode": 420,
+      "type": "file",
+      "bytes": 12669,
+      "sha256": "037bedfdf712576b9fdd67e5fa6c24e60693b85e2db601f61cfa8ac1bab0c0df"
+    },
+    {
+      "path": "BiblicalHebrewStudy.xcodeproj/project.xcworkspace",
+      "mode": 493,
+      "type": "directory"
+    },
+    {
+      "path": "BiblicalHebrewStudy.xcodeproj/project.xcworkspace/xcshareddata",
+      "mode": 493,
+      "type": "directory"
+    },
+    {
+      "path": "BiblicalHebrewStudy.xcodeproj/project.xcworkspace/xcshareddata/swiftpm",
+      "mode": 493,
+      "type": "directory"
+    },
+    {
+      "path": "BiblicalHebrewStudy.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved",
+      "mode": 420,
+      "type": "file",
+      "bytes": 403,
+      "sha256": "0d9caa0ac0e5c3fdc2a24d753e33e3674d0dea2bd3fcab6faa8af8c396e7cd43"
+    },
+    {
+      "path": "BiblicalHebrewStudy.xcodeproj/xcshareddata",
+      "mode": 493,
+      "type": "directory"
+    },
+    {
+      "path": "BiblicalHebrewStudy.xcodeproj/xcshareddata/xcschemes",
+      "mode": 493,
+      "type": "directory"
+    },
+    {
+      "path": "BiblicalHebrewStudy.xcodeproj/xcshareddata/xcschemes/BiblicalHebrewStudy.xcscheme",
+      "mode": 420,
+      "type": "file",
+      "bytes": 1455,
+      "sha256": "55ca290ef052e898a5a8be62cbf7ac7f4769b03ecea216c778fee2fb3d7797e3"
+    },
+    {
+      "path": "README.md",
+      "mode": 420,
+      "type": "file",
+      "bytes": 8573,
+      "sha256": "ebb0e671fbad6a6e290759939149881e00c0e2e346cf4d1f09c1cc2615316a82"
+    },
+    {
+      "path": "Tests",
+      "mode": 493,
+      "type": "directory"
+    },
+    {
+      "path": "Tests/Fixtures",
+      "mode": 493,
+      "type": "directory"
+    },
+    {
+      "path": "Tests/Fixtures/hebrew-ocr.png",
+      "mode": 420,
+      "type": "file",
+      "bytes": 35771,
+      "sha256": "fe953a844d2a17a5574b7d1adb3ab0c3e8ea20780b1031f5f8a70adec77e2e40"
+    },
+    {
+      "path": "Tests/StudyFlowTests.swift",
+      "mode": 420,
+      "type": "file",
+      "bytes": 17854,
+      "sha256": "68dd79c94a980281264dfa529ad4af94d80208949bf0525ed11092b29e3f4094"
+    },
+    {
+      "path": "Tests/VocabularyFlowTests.swift",
+      "mode": 420,
+      "type": "file",
+      "bytes": 8605,
+      "sha256": "b5eb12490b1d1a5852a6e2bb43427411649c81b5308a132ad4babcb2bc0f65e1"
+    },
+    {
+      "path": "Tests/VocabularyPhotoFlowTests.swift",
+      "mode": 420,
+      "type": "file",
+      "bytes": 7049,
+      "sha256": "9a89f3fc603d943c99cc42c4fe837b95f8b043531af7c05f848a6dc81d7b2a8d"
+    }
+  ]
+}

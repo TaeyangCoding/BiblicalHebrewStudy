@@ -1,0 +1,26 @@
+{
+  "job_id": "biblical-hebrew-study-20261121",
+  "host": "M1-maegbug-keullaudeuui-MacBookPro.local",
+  "owner": "M1",
+  "epoch": 7,
+  "writer_thread_id": "01a1fb44-457f-7062-9802-282cab621b79",
+  "ledger_reclaim_head": "261f6facc5412fe305478e84d8f3bd115d859d6e",
+  "ledger_reclaim_revision": 1647,
+  "source_id": "0c11fe349f447ea96c853e5e0802ddbde94faecff833ea74143b221c421e82c8",
+  "source": {
+    "repository": "TaeyangCoding/BiblicalHebrewStudy",
+    "ref": "refs/heads/m1/alphabet-lesson",
+    "commit": "c181ba5d26aa77e738dff5109cd2010ced507967",
+    "tree": "2504bd48e26064bee3bb6f8b154916f51441a127",
+    "manifest_sha256": "c70be9f58b6637becca3edf72d168a7aba6f1a5199ac7faf2db304c0f4ac241d",
+    "complete": true,
+    "m1_head": "36845fcafca8d27451450b9955b1d77462a71a24"
+  },
+  "local_worktree": "clean",
+  "tracked_uncommitted": 0,
+  "untracked_source_files": 0,
+  "product_writer_stopped": true,
+  "product_or_device_operations_inflight": false,
+  "store_or_testflight_operations": 0,
+  "scope": "M5 isolated UI verification support only; M1 owns the product work. Private metadata transport and ledger checkpoint are recorded separately."
+}

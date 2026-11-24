@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "created_date_kst": "2026-11-24",
+  "job_id": "biblical-hebrew-study-20261121",
+  "owner": "M1",
+  "epoch": 7,
+  "source": {
+    "repository": "TaeyangCoding/BiblicalHebrewStudy",
+    "ref": "refs/heads/m1/alphabet-lesson",
+    "commit": "c181ba5d26aa77e738dff5109cd2010ced507967",
+    "tree": "2504bd48e26064bee3bb6f8b154916f51441a127",
+    "manifest_sha256": "c70be9f58b6637becca3edf72d168a7aba6f1a5199ac7faf2db304c0f4ac241d",
+    "complete": true,
+    "m1_head": "36845fcafca8d27451450b9955b1d77462a71a24"
+  },
+  "source_id": "0c11fe349f447ea96c853e5e0802ddbde94faecff833ea74143b221c421e82c8",
+  "source_bundle": {
+    "path": "source.bundle",
+    "bytes": 673754,
+    "sha256": "5eaa71184e914a07264a6f06a5a962c2ae3fc3c88b183e408e2d922274497ac5",
+    "branch": "m1/alphabet-lesson",
+    "clone_fsck_and_manifest_verify": "PASS"
+  },
+  "worktree": {
+    "tracked_uncommitted": 0,
+    "untracked_source_files": 0
+  },
+  "m1_environment": {
+    "arch": "arm64",
+    "xcode": "27.2",
+    "xcode_build": "27B52",
+    "iphoneos_sdk": "27.2",
+    "iphonesimulator_sdk": "27.2",
+    "available_standard_ios_runtime": "27.2 (24B8117)",
+    "designated_ios_qa_uuid": "AF311097-664F-46F3-BFB5-5F203D8EEBDB",
+    "designated_uuid_present": false
+  },
+  "existing_evidence": {
+    "lesson12_unsigned_simulator_build_for_testing": "PASS",
+    "wlc_genesis_forms_and_morphology_verified": 5,
+    "lesson12_model_scoring_questions": 3,
+    "lesson12_cards": 5,
+    "model_legacy_records_and_personal_words": "PASS",
+    "device_ui": "pending",
+    "contrast_patch_commit": "4f615d3140244415b8c27adf6b355e407565cea8",
+    "source_checkpoint_revision": 1607,
+    "source_checkpoint_commit": "d36e7ea511298042784a6dcd462cd3e829222128"
+  },
+  "next_action": {
+    "host": "M5 with verified authorized simulator lease",
+    "scope": [
+      "chapter 12 answer and scoring flow",
+      "chapter 12 filtered vocabulary and answer reveal",
+      "home and vocabulary buttons in light and dark appearance"
+    ],
+    "shipping": "hold",
+    "owner_transfer": false
+  }
+}
