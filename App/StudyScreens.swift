@@ -642,7 +642,8 @@ struct VowelRecallScreen: View {
         RecallPracticeScreen(
             cards: HebrewVowel.all.map {
                 RecallCard(glyph: $0.display, name: $0.name, context: $0.context,
-                           details: ["한글 소리 \($0.pronunciation)", "입문 문법 분류 \($0.category.rawValue)", $0.explanation])
+                           sound: "\($0.pronunciation) · \($0.sound.rawValue)",
+                           details: [$0.category.rawValue])
             },
             isVowel: true
         )
@@ -706,6 +707,7 @@ private struct RecallCard {
     let glyph: String
     let name: String
     var context: String?
+    var sound: String?
     let details: [String]
     var spelling: String?
 }
@@ -753,6 +755,9 @@ private struct RecallPracticeScreen: View {
                     if revealed {
                         Text(card.name).font(.title2.bold())
                             .accessibilityIdentifier("\(identifier)-answer")
+                        if let sound = card.sound {
+                            Text(sound).font(.title3)
+                        }
                         ForEach(card.details, id: \.self) { detail in
                             Text(detail).font(.subheadline).foregroundStyle(.secondary)
                         }
