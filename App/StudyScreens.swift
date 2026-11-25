@@ -174,7 +174,7 @@ struct ChapterScreen: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("문법 설명").font(.headline)
-                            Text("오른쪽에서 왼쪽으로 읽고, 단어 끝에서 모양이 바뀌는 글자 다섯 개를 살펴보세요.")
+                            Text("읽는 방향과 알파벳 학습의 기초를 살펴보세요.")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         }

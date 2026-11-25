@@ -87,7 +87,7 @@ final class StudyFlowTests: XCTestCase {
         let app = launchIsolatedApp(noHebrewVoice: true)
         app.tabBars.buttons["문법"].tap()
         try reveal(element("chapter-1", in: app), in: app).tap()
-        let explanation = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "기본 자음 글자는 22개입니다")).firstMatch
+        let explanation = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "히브리어의 기본 알파벳은 22개입니다")).firstMatch
         XCTAssertFalse(explanation.exists)
         try reveal(element("alphabet-grammar-disclosure", in: app), in: app).tap()
         XCTAssertTrue(explanation.waitForExistence(timeout: 5))
