@@ -548,8 +548,6 @@ struct AlphabetSpeech {
 
 struct AlphabetRecallScreen: View {
     let group: AlphabetGroup
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var speech = AlphabetSpeech()
     @State private var round: RecallRound<HebrewLetter>
     @State private var revealed = false
 
@@ -565,10 +563,10 @@ struct AlphabetRecallScreen: View {
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(.secondary)
                 Text("이 글자의 이름을 먼저 말해 보세요.").sectionTitle()
-                HebrewText(value: letter.glyph)
-                    .accessibilityIdentifier("alphabet-recall-glyph")
-                if revealed {
-                    VStack(alignment: .leading, spacing: 10) {
+                VStack(spacing: 8) {
+                    HebrewText(value: letter.glyph, centered: true)
+                        .accessibilityIdentifier("alphabet-recall-glyph")
+                    if revealed {
                         Text(letter.name).font(.title2.bold())
                             .accessibilityIdentifier("alphabet-recall-answer")
                         if let reading = letter.pronunciationHint {
@@ -577,67 +575,61 @@ struct AlphabetRecallScreen: View {
                                 .foregroundStyle(.secondary)
                         }
                         HebrewText(value: letter.spokenName, compact: true)
-                        if speech.voice != nil {
-                            Button("글자 이름 듣기", systemImage: "speaker.wave.2") {
-                                _ = speech.play(letter.spokenName)
-                            }
-                            .buttonStyle(.bordered)
-                            .accessibilityIdentifier("alphabet-recall-play")
-                            Text("기기의 현대 히브리어 음성으로 글자 이름을 읽습니다.")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        } else {
-                            Text("이 기기에서 히브리어 음성을 사용할 수 없어요. 한글 이름과 히브리어 표기로 확인하세요.")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .accessibilityIdentifier("alphabet-recall-no-voice")
-                        }
+                            .fixedSize(horizontal: true, vertical: false)
                     }
+                }
+
+                if revealed {
                     ViewThatFits(in: .horizontal) {
                         HStack { gradeButtons }
                         VStack(alignment: .leading) { gradeButtons }
                     }
                     .controlSize(.large)
                 } else {
-                    Button("이름 확인") { revealed = true }
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("alphabet-recall-reveal")
+                    Button {
+                        revealed = true
+                    } label: {
+                        Text("정답 보기").foregroundStyle(.white)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(StudyColor.button)
+                    .accessibilityIdentifier("alphabet-recall-reveal")
                 }
             } else {
                 Text("이름 말하기 완료").sectionTitle()
                     .accessibilityIdentifier("alphabet-recall-complete")
-                Text("기억했어요 \(round.items.count - round.missed.count) / \(round.items.count)")
+                Text("학습한 글자 \(round.items.count)개")
                 if !round.missed.isEmpty {
                     Button("헷갈린 글자만 다시 보기 (\(round.missed.count))") { round.retryMissed() }
                         .buttonStyle(.borderedProminent)
                         .accessibilityIdentifier("alphabet-recall-review")
                 }
-                Button("선택한 세트 다시 보기") { round = RecallRound(group.letters) }
+                Button("처음부터 다시 보기") { round = RecallRound(group.letters) }
                     .buttonStyle(.bordered)
             }
         }
         .navigationTitle("이름 말해 보기")
         .navigationBarTitleDisplayMode(.inline)
-        .onDisappear { speech.stop() }
-        .onChange(of: scenePhase) { _, phase in
-            if phase != .active { speech.stop() }
-        }
     }
 
     @ViewBuilder
     private var gradeButtons: some View {
-        Button("헷갈렸어요") { grade(remembered: false) }
+        Button("헷갈렸어요") { advance(uncertain: true) }
             .buttonStyle(.bordered)
             .accessibilityIdentifier("alphabet-recall-missed")
-        Button("기억했어요") { grade(remembered: true) }
-            .buttonStyle(.borderedProminent)
-            .accessibilityIdentifier("alphabet-recall-remembered")
+        Button {
+            advance(uncertain: false)
+        } label: {
+            Text("다음").foregroundStyle(.white)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(StudyColor.button)
+        .accessibilityIdentifier("alphabet-recall-next")
     }
 
-    private func grade(remembered: Bool) {
-        speech.stop()
+    private func advance(uncertain: Bool) {
         revealed = false
-        round.grade(remembered: remembered)
+        round.grade(remembered: !uncertain)
     }
 }
 
