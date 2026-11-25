@@ -694,15 +694,19 @@ struct HandwritingScreen: View {
                         .disabled(strokes.isEmpty)
                         .accessibilityIdentifier("\(identifier)-clear")
                     Spacer()
-                    Button(isLast ? "쓰기 완료" : "다음 \(unit)") {
+                    Button {
                         clearDrawing()
                         if isLast {
                             finished = true
                         } else {
                             index += 1
                         }
+                    } label: {
+                        Text(isLast ? "쓰기 완료" : "다음 \(unit)")
+                            .foregroundStyle(.white)
                     }
                     .buttonStyle(.borderedProminent)
+                    .tint(StudyColor.button)
                     .accessibilityIdentifier("\(identifier)-next")
                 }
                 .controlSize(.large)
