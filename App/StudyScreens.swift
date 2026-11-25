@@ -245,8 +245,7 @@ private struct AlphabetLesson: View {
             practiceCard("알파벳 학습", description: "글자 22개와 이름, 문미형 살펴보기",
                          icon: "book", route: .alphabetLearning, id: "alphabet-learning-link")
 
-            practiceCard("문미형 연습", description: "단어 끝에서 달라지는 글자 익히기",
-                         icon: "text.alignright", route: .practice(1), id: "start-practice")
+            Text("연습문제").sectionTitle()
 
             practiceCard("이름 맞히기", description: "글자를 보고 이름 고르기",
                          icon: "textformat", route: .alphabetQuiz(.name, .all),
@@ -258,6 +257,8 @@ private struct AlphabetLesson: View {
                          icon: "hand.draw", route: .alphabetWriting(.all), id: "alphabet-writing")
             practiceCard("이름 말해 보기", description: "먼저 말하고 정답 확인",
                          icon: "text.bubble", route: .alphabetRecall(.all), id: "alphabet-recall")
+            practiceCard("문미형 연습", description: "단어 끝에서 달라지는 글자 익히기",
+                         icon: "text.alignright", route: .practice(1), id: "start-practice")
         }
     }
 
