@@ -385,6 +385,8 @@ struct ChapterLearningScreen: View {
         StudyScroll(background: Color(uiColor: .systemGroupedBackground)) {
             if chapter.id == 2 {
                 VStack(alignment: .leading, spacing: 12) {
+                    Text("왜 모음 부호를 배울까요?").sectionTitle()
+                    Text("옛 히브리어 글에서는 주로 자음만 적었습니다. 모음 소리는 있었고, 읽는 사람은 전해 내려온 발음과 문맥을 바탕으로 모음을 채워 읽었습니다. 후대에는 발음을 더 정확히 전하려고 자음의 위나 아래, 글자 안쪽에 부호를 붙였습니다. 이 부호를 익히면 같은 자음도 어떤 모음과 함께 읽는지 알 수 있습니다.")
                     ForEach(lesson.concepts, id: \.self) { concept in
                         StudyMixedText(value: concept, highlightVowels: true)
                     }
