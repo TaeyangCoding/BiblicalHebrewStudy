@@ -67,6 +67,10 @@ final class StudyFlowTests: XCTestCase {
         XCTAssertTrue(element("alphabet-learning-letter-1", in: app).label.contains("알레프"))
         let finalForm = element("alphabet-learning-letter-11", in: app)
         XCTAssertTrue(finalForm.label.contains("문미형"))
+        let dottedForms = element("alphabet-learning-letter-21", in: app)
+        for text in ["신", "שׂ", "쉰", "שׁ"] {
+            XCTAssertTrue(dottedForms.label.contains(text), text)
+        }
         let last = element("alphabet-learning-letter-22", in: app)
         XCTAssertTrue(last.label.contains("타브"))
         XCTAssertFalse(element("alphabet-group-picker", in: app).exists)
@@ -79,7 +83,7 @@ final class StudyFlowTests: XCTestCase {
         attachScreenshot(of: app, named: "알파벳 학습 목록")
         app.navigationBars.buttons.firstMatch.tap()
         try reveal(element("alphabet-quiz-name", in: app), in: app).tap()
-        XCTAssertTrue(app.staticTexts["문제 1 / 22"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["문제 1 / 23"].waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -107,7 +111,7 @@ final class StudyFlowTests: XCTestCase {
             try reveal(element(link, in: app), in: app).tap()
             XCTAssertTrue(element(destination, in: app).waitForExistence(timeout: 5), link)
             if link == "alphabet-quiz-name" {
-                XCTAssertTrue(app.staticTexts["문제 1 / 22"].exists)
+                XCTAssertTrue(app.staticTexts["문제 1 / 23"].exists)
             }
             app.navigationBars.buttons.firstMatch.tap()
         }
@@ -138,7 +142,7 @@ final class StudyFlowTests: XCTestCase {
         XCTAssertEqual(toggle.label, "알파벳 보기")
         XCTAssertTrue(clear.isEnabled)
         try reveal(element("alphabet-writing-next", in: app), in: app).tap()
-        XCTAssertTrue(app.staticTexts["글자 2 / 22"].exists)
+        XCTAssertTrue(app.staticTexts["글자 2 / 23"].exists)
     }
 
     @MainActor
@@ -147,7 +151,7 @@ final class StudyFlowTests: XCTestCase {
         app.tabBars.buttons["문법"].tap()
         try reveal(element("chapter-1", in: app), in: app).tap()
         try reveal(element("alphabet-writing", in: app), in: app).tap()
-        XCTAssertTrue(app.staticTexts["글자 1 / 22"].exists)
+        XCTAssertTrue(app.staticTexts["글자 1 / 23"].exists)
         let toggle = element("alphabet-writing-toggle-example", in: app)
         let example = element("alphabet-writing-example", in: app)
         XCTAssertEqual(example.label, "א")
@@ -159,7 +163,7 @@ final class StudyFlowTests: XCTestCase {
         XCTAssertEqual(example.label, "ב")
         app.navigationBars.buttons.firstMatch.tap()
         try reveal(element("alphabet-quiz-name", in: app), in: app).tap()
-        XCTAssertTrue(app.staticTexts["문제 1 / 22"].exists)
+        XCTAssertTrue(app.staticTexts["문제 1 / 23"].exists)
     }
 
     @MainActor
@@ -241,7 +245,7 @@ final class StudyFlowTests: XCTestCase {
         try reveal(element("alphabet-recall", in: app), in: app).tap()
 
         let action = element("alphabet-recall-action", in: app)
-        for _ in 0..<22 {
+        for _ in 0..<23 {
             XCTAssertTrue(element("alphabet-recall-glyph", in: app).exists)
             XCTAssertFalse(element("alphabet-recall-answer", in: app).exists)
             try reveal(action, in: app).tap()
@@ -260,7 +264,7 @@ final class StudyFlowTests: XCTestCase {
 
         for mode in ["name", "shape"] {
             try reveal(element("alphabet-quiz-\(mode)", in: app), in: app).tap()
-            for _ in 0..<22 {
+            for _ in 0..<23 {
                 for index in 0..<4 {
                     XCTAssertTrue(element("option-\(index)", in: app).exists)
                 }
@@ -273,7 +277,7 @@ final class StudyFlowTests: XCTestCase {
             }
             let score = element("result-score", in: app)
             XCTAssertTrue(score.waitForExistence(timeout: 5))
-            XCTAssertTrue(score.label.replacingOccurrences(of: " ", with: "").hasSuffix("/22"))
+            XCTAssertTrue(score.label.replacingOccurrences(of: " ", with: "").hasSuffix("/23"))
             app.navigationBars.buttons.firstMatch.tap()
         }
 
@@ -286,7 +290,7 @@ final class StudyFlowTests: XCTestCase {
         XCTAssertTrue(clear.isEnabled)
         try reveal(clear, in: app).tap()
         XCTAssertFalse(clear.isEnabled)
-        for _ in 0..<22 {
+        for _ in 0..<23 {
             try reveal(element("alphabet-writing-next", in: app), in: app).tap()
         }
         XCTAssertTrue(element("alphabet-writing-complete", in: app).waitForExistence(timeout: 5))

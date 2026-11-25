@@ -152,7 +152,7 @@ struct StudyView: View {
         case .alphabetRecall(let group):
             AlphabetRecallScreen(group: group)
         case .alphabetWriting(let group):
-            HandwritingScreen(items: group.letters.map { .init(name: $0.name, glyph: $0.glyph) })
+            HandwritingScreen(items: group.practiceLetters.map { .init(name: $0.name, glyph: $0.glyph) })
         case .vowelQuiz(let mode):
             if let chapter = chapter(2) {
                 VowelQuizScreen(chapter: chapter, mode: mode) { save($0, path: path) }

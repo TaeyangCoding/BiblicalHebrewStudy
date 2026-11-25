@@ -148,6 +148,13 @@ struct HebrewLetter: Identifiable {
         self.final = final
     }
 
+    private static let shinForms: [Self] = [
+        .init("שׂ", "신", "שִׂין"),
+        .init("שׁ", "쉰", "שִׁין")
+    ]
+
+    var practiceForms: [Self] { glyph == "ש" ? Self.shinForms : [self] }
+
     // Basic consonants and final forms follow Barrick & Busenitz, chapter 1.
     static let all: [Self] = [
         .init("א", "알레프", "אָלֶף"), .init("ב", "베트", "בֵּית"), .init("ג", "기멜", "גִּימֶל"),
@@ -158,7 +165,7 @@ struct HebrewLetter: Identifiable {
         .init("ע", "아인", "עַיִן"), .init("פ", "페", "פֵּא", final: "ף"),
         .init("צ", "차데", "צָדִי", final: "ץ", pronunciationHint: "차디"),
         .init("ק", "코프", "קוֹף"), .init("ר", "레시", "רֵישׁ", pronunciationHint: "레쉬"),
-        .init("ש", "쉰", "שִׁין", pronunciationHint: "신"), .init("ת", "타브", "תָּו")
+        .init("ש", "쉰", "שִׁין"), .init("ת", "타브", "תָּו")
     ]
 }
 
@@ -176,6 +183,7 @@ enum AlphabetGroup: String, CaseIterable, Codable, Hashable {
     }
 
     var letters: [HebrewLetter] { Array(HebrewLetter.all[range]) }
+    var practiceLetters: [HebrewLetter] { letters.flatMap(\.practiceForms) }
     var title: String {
         self == .all ? "전체 22자" : "\(range.lowerBound + 1)–\(range.upperBound)번째 글자"
     }
@@ -201,7 +209,7 @@ enum AlphabetQuizMode: String, Codable, Hashable, CaseIterable {
     }
 
     func makeQuestions(group: AlphabetGroup = .all) -> [Lesson.Question] {
-        let letters = group.letters
+        let letters = self == .listen ? group.letters : group.practiceLetters
         return letters.shuffled().map { letter in
             var choices = Array(letters.filter { $0.id != letter.id }.shuffled().prefix(3))
             let correctIndex = Int.random(in: 0...choices.count)

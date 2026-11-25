@@ -304,22 +304,26 @@ struct AlphabetLearningScreen: View {
         StudyScroll(background: Color(uiColor: .systemGroupedBackground)) {
             VStack(alignment: .leading, spacing: 8) {
                 Text("알파벳 학습").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-                Text("알레프부터 타브까지 22자입니다. 다섯 글자는 단어 끝에서 문미형으로 바뀝니다.")
+                Text("알레프부터 타브까지 기본 글자는 22자입니다. 신과 쉰은 점의 위치로 구별합니다. 다섯 글자는 단어 끝에서 문미형으로 바뀝니다.")
                     .foregroundStyle(.secondary)
             }
 
             VStack(spacing: 10) {
                 ForEach(Array(HebrewLetter.all.enumerated()), id: \.element.id) { index, letter in
-                    HStack(spacing: 12) {
-                        Text(letter.name).font(.headline)
-                        Spacer(minLength: 4)
-                        if let final = letter.final {
-                            VStack(spacing: 2) {
-                                Text("문미형").font(.subheadline).foregroundStyle(.secondary)
-                                glyph(final)
+                    VStack(spacing: 8) {
+                        ForEach(letter.practiceForms) { form in
+                            HStack(spacing: 12) {
+                                Text(form.name).font(.headline)
+                                Spacer(minLength: 4)
+                                if let final = form.final {
+                                    VStack(spacing: 2) {
+                                        Text("문미형").font(.subheadline).foregroundStyle(.secondary)
+                                        glyph(final)
+                                    }
+                                }
+                                glyph(form.glyph)
                             }
                         }
-                        glyph(letter.glyph)
                     }
                     .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
                     .accessibilityElement(children: .combine)
@@ -551,7 +555,7 @@ struct AlphabetRecallScreen: View {
     @State private var index = 0
     @State private var revealed = false
 
-    private var letters: [HebrewLetter] { group.letters }
+    private var letters: [HebrewLetter] { group.practiceLetters }
     private var current: HebrewLetter? { letters.indices.contains(index) ? letters[index] : nil }
 
     var body: some View {
@@ -580,7 +584,7 @@ struct AlphabetRecallScreen: View {
             } else {
                 Text("이름 말하기 완료").sectionTitle()
                     .accessibilityIdentifier("alphabet-recall-complete")
-                Text("학습한 글자 \(letters.count)개")
+                Text("학습한 형태 \(letters.count)개")
                 Button("처음부터 다시 보기") {
                     index = 0
                     revealed = false
@@ -634,7 +638,7 @@ struct HandwritingScreen: View {
             if finished {
                 Text("쓰기 연습 완료").sectionTitle()
                     .accessibilityIdentifier("\(identifier)-complete")
-                Text("\(items.count)개 \(unit) 세트를 마쳤습니다.")
+                Text(isVowel ? "\(items.count)개 모음 세트를 마쳤습니다." : "\(items.count)개 형태의 쓰기를 마쳤습니다.")
                 Button("처음부터 다시 쓰기") {
                     index = 0
                     finished = false
