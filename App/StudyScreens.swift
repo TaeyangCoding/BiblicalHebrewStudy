@@ -435,6 +435,12 @@ private struct VowelReference: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            Text("모음표 요약").sectionTitle()
+            VowelSummaryTable()
+            Text("—는 해당하는 기본 부호가 없다는 뜻입니다. 히렉-요드와 슈렉처럼 모음 문자가 결합한 형태는 아래 표에서 볼 수 있습니다.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
             Text("모음표").sectionTitle()
             Text("빨간색은 모음 부호입니다. a·e·i·o·u는 소리 계열이고 한글은 가까운 소리를 나타냅니다.")
                 .foregroundStyle(.secondary)
@@ -484,6 +490,78 @@ private struct VowelReference: View {
                 Link("추가 읽기 · Barrick & Busenitz", destination: source)
                     .font(.footnote)
             }
+        }
+    }
+}
+
+private struct VowelSummaryTable: View {
+    @ScaledMetric(relativeTo: .caption) private var cellWidth = 53.0
+    @ScaledMetric(relativeTo: .caption) private var rowLabelWidth = 32.0
+
+    private let sounds = HebrewVowel.Sound.allCases
+    private let basicVowels = HebrewVowel.all.filter { !$0.usesVowelLetter }
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            Grid(horizontalSpacing: 4, verticalSpacing: 8) {
+                GridRow {
+                    Text("분류").frame(width: rowLabelWidth)
+                    ForEach(sounds, id: \.self) { sound in
+                        Text(sound.rawValue).frame(width: cellWidth)
+                    }
+                }
+                .font(.caption.bold())
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+
+                ForEach(HebrewVowel.Category.allCases, id: \.self) { category in
+                    Divider().gridCellUnsizedAxes(.horizontal)
+                    GridRow {
+                        Text(rowLabel(category))
+                            .font(.caption.bold())
+                            .frame(width: rowLabelWidth)
+                            .accessibilityHidden(true)
+                        ForEach(sounds, id: \.self) { sound in
+                            cell(category: category, sound: sound)
+                        }
+                    }
+                }
+            }
+        }
+        .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+    }
+
+    private func rowLabel(_ category: HebrewVowel.Category) -> String {
+        switch category {
+        case .long: "장"
+        case .short: "단"
+        case .reduced: "축약"
+        }
+    }
+
+    @ViewBuilder
+    private func cell(category: HebrewVowel.Category, sound: HebrewVowel.Sound) -> some View {
+        if let vowel = basicVowels.first(where: { $0.category == category && $0.sound == sound }) {
+            // The summary compares the shared printed sign. The detail table shows qatan's distinct digital form.
+            let glyph = category == .short && sound == .o ? "אָ" : vowel.example
+            VStack(spacing: 2) {
+                HebrewText(value: glyph, compact: true, highlightVowels: true)
+                    .fixedSize(horizontal: true, vertical: false)
+                Text(vowel.name)
+                    .font(.caption)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(width: cellWidth)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(category.rawValue), \(sound.rawValue) 계열, \(vowel.name), \(vowel.pronunciation)")
+            .accessibilityIdentifier("vowel-summary-\(vowel.name)")
+        } else {
+            Text("—")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(width: cellWidth)
+                .accessibilityHidden(true)
         }
     }
 }

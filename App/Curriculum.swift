@@ -275,7 +275,7 @@ enum AlphabetQuizMode: String, Codable, Hashable, CaseIterable {
 }
 
 struct HebrewVowel: Identifiable {
-    enum Sound: String {
+    enum Sound: String, CaseIterable {
         case a, e, i, o, u
 
         var korean: String {
