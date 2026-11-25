@@ -349,14 +349,15 @@ struct HebrewVowel: Identifiable {
     ]
 }
 
-enum VowelQuizMode: String, Codable, Hashable, CaseIterable {
-    case sound, name, category
+enum VowelQuizMode: String, Codable, Hashable {
+    case sound, name, category, wordPronunciation
 
     var title: String {
         switch self {
         case .sound: "한글 소리 고르기"
         case .name: "모음 이름 맞히기"
         case .category: "모음 분류 맞히기"
+        case .wordPronunciation: "단어 발음 고르기"
         }
     }
 
@@ -365,31 +366,72 @@ enum VowelQuizMode: String, Codable, Hashable, CaseIterable {
         case .sound: "어떤 한글 소리에 가장 가까운가요?"
         case .name: "이 모음 표기의 이름은 무엇인가요?"
         case .category: "입문 문법에서 어느 분류에 속하나요?"
+        case .wordPronunciation: "이 단어의 발음은?"
         }
     }
 
     func makeQuestions() -> [Lesson.Question] {
-        let pronunciations = Set(HebrewVowel.all.map(\.pronunciation)).sorted()
+        let answerField: KeyPath<HebrewVowel, String>
+        switch self {
+        case .sound: answerField = \.pronunciation
+        case .name: answerField = \.name
+        case .category: answerField = \.category.rawValue
+        case .wordPronunciation: return WordPronunciationQuiz.makeQuestions(prompt: prompt)
+        }
+
+        let possibleOptions = Array(Set(HebrewVowel.all.map { $0[keyPath: answerField] }))
         return HebrewVowel.all.shuffled().map { vowel in
-            let answer: String
-            let possibleOptions: [String]
-            switch self {
-            case .sound:
-                answer = vowel.pronunciation
-                possibleOptions = pronunciations
-            case .name:
-                answer = vowel.name
-                possibleOptions = HebrewVowel.all.map(\.name)
-            case .category:
-                answer = vowel.category.rawValue
-                possibleOptions = HebrewVowel.Category.allCases.map(\.rawValue)
-            }
+            let answer = vowel[keyPath: answerField]
             var options = Array(possibleOptions.filter { $0 != answer }.shuffled().prefix(3))
             let correct = Int.random(in: 0...options.count)
             options.insert(answer, at: correct)
             let questionPrompt = vowel.context.map { "\(prompt) \($0)" } ?? prompt
             return Lesson.Question(questionPrompt, vowel.display, options, correct: correct, vowel.answer,
                                    vowelOffset: vowel.displayVowelOffset)
+        }
+    }
+}
+
+enum WordPronunciationQuiz {
+    // Each set changes one vowel sound in the card's Hangul reading.
+    private static let distractors: [(VocabularyWord.ID, [String])] = [
+        ("eretz", ["에라츠", "에로츠", "에리츠"]),
+        ("melekh", ["멜라흐", "멜로흐", "멜리흐"]),
+        ("ben", ["반", "본", "빈"]),
+        ("derekh", ["다레흐", "도레흐", "두레흐"]),
+        ("or", ["아르", "우르", "이르"]),
+        ("mayim", ["메임", "모임", "무임"]),
+        ("ruach", ["라아흐", "로아흐", "리아흐"]),
+        ("kodesh", ["카데쉬", "쿠데쉬", "키데쉬"]),
+        ("sur", ["사르", "소르", "시르"]),
+        ("shalom", ["샬람", "샬룸", "샬림"]),
+        ("mizmor", ["마즈모르", "메즈모르", "무즈모르"]),
+        ("banim", ["바남", "바놈", "바눔"]),
+        ("banot", ["바나트", "바누트", "바니트"]),
+        ("et", ["아트", "오트", "이트"]),
+        ("tov", ["타브", "투브", "티브"]),
+        ("gadol", ["가달", "가둘", "가딜"]),
+        ("mi", ["마", "모", "무"]),
+        ("atah", ["아테", "아토", "아투"]),
+        ("anokhi", ["아나히", "아누히", "아네히"]),
+        ("bara", ["바로", "바루", "바리"]),
+    ]
+
+    private static let items = distractors.compactMap { id, options -> (VocabularyWord, String, [String])? in
+        guard let word = VocabularyWord.starterWords.first(where: { $0.id == id }),
+              let reading = VocabularyWord.studyHangulPronunciations[id],
+              Set([reading] + options).count == 4 else { return nil }
+        return (word, reading, options)
+    }
+
+    static var count: Int { items.count }
+
+    static func makeQuestions(prompt: String) -> [Lesson.Question] {
+        items.shuffled().map { word, reading, distractors in
+            var choices = distractors.shuffled()
+            let correct = Int.random(in: 0...choices.count)
+            choices.insert(reading, at: correct)
+            return Lesson.Question(prompt, word.hebrew, choices, correct: correct, "뜻 · \(word.displayedMeaning)")
         }
     }
 }

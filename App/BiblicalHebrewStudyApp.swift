@@ -293,7 +293,7 @@ struct HebrewText: View {
 enum HebrewVowelHighlight {
     // In chapter 2 these standalone forms and words explicitly teach shureq.
     // A middle dot on vav may also be dagesh elsewhere.
-    private static let shureqExamples: Set<String> = ["וּ", "אוּ", "סוּר"]
+    private static let shureqExamples: Set<String> = ["וּ", "אוּ", "סוּר", "רוּחַ"]
 
     static func styled(_ value: String, vowelOffset: Int? = nil) -> AttributedString {
         let scalars = Array(value.unicodeScalars)

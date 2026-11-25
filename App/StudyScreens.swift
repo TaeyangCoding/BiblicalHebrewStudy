@@ -183,10 +183,11 @@ struct ChapterScreen: View {
                         Text("연습문제").sectionTitle()
                         if chapter.id == 2 {
                             VowelLesson()
+                        } else {
+                            StudyRouteCard("연습 문제 풀기", description: "이 장에서 배운 내용 확인하기",
+                                           icon: "checkmark.circle", route: .practice(chapter.id), id: "start-practice",
+                                           recommended: true)
                         }
-                        StudyRouteCard("연습 문제 풀기", description: "이 장에서 배운 내용 확인하기",
-                                       icon: "checkmark.circle", route: .practice(chapter.id), id: "start-practice",
-                                       recommended: chapter.id != 2)
                     }
                 }
 
@@ -365,9 +366,13 @@ struct AlphabetLearningScreen: View {
 private struct VowelLesson: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            StudyRouteCard("단어 발음 고르기 · \(WordPronunciationQuiz.count)문제",
+                           description: "단어 카드와 같은 한글 근사 발음으로 읽기",
+                           icon: "text.bubble", route: .vowelQuiz(.wordPronunciation),
+                           id: "start-practice", recommended: true)
             StudyRouteCard("모음 카드", description: "모양을 보고 이름과 소리, 분류 떠올리기",
-                           icon: "rectangle.on.rectangle", route: .vowelRecall, id: "vowel-recall", recommended: true)
-            ForEach(VowelQuizMode.allCases, id: \.self) { mode in
+                           icon: "rectangle.on.rectangle", route: .vowelRecall, id: "vowel-recall")
+            ForEach([VowelQuizMode.name, .category], id: \.self) { mode in
                 StudyRouteCard(mode.title, description: mode.prompt, icon: "questionmark.circle",
                                route: .vowelQuiz(mode), id: "vowel-quiz-\(mode.rawValue)")
             }
@@ -1163,7 +1168,7 @@ struct PracticeScreen: View {
             }
             if let hebrew = question.hebrew {
                 HebrewText(value: hebrew, centered: chapter.id == 1 && alphabetMode == nil,
-                           vowelOffset: question.vowelOffset)
+                           highlightVowels: vowelMode == .wordPronunciation, vowelOffset: question.vowelOffset)
                     .studyCard(StudyColor.leaf)
                     .accessibilityIdentifier("practice-hebrew")
             }
@@ -1331,6 +1336,10 @@ struct ResultsScreen: View {
             }
             .studyCard(StudyColor.leaf)
 
+            if attempt.vowelMode == .wordPronunciation {
+                missedReviewButton
+            }
+
             Text("문항별 결과").sectionTitle()
             ForEach(attempt.questions.indices, id: \.self) { index in
                 let question = attempt.questions[index]
@@ -1346,7 +1355,8 @@ struct ResultsScreen: View {
                     if let hebrew = question.hebrew {
                         let vowelOffset = chapter.id == 2
                             ? Lesson.chapterTwoVowelOffset(prompt: question.prompt, hebrew: hebrew) : nil
-                        HebrewText(value: hebrew, compact: true, vowelOffset: vowelOffset)
+                        HebrewText(value: hebrew, compact: true, highlightVowels: attempt.vowelMode == .wordPronunciation,
+                                   vowelOffset: vowelOffset)
                     }
                     Text("선택한 답").font(.caption).foregroundStyle(.secondary)
                     AnswerText(value: question.options[selection])
@@ -1361,10 +1371,8 @@ struct ResultsScreen: View {
                 .studyCard()
             }
 
-            if attempt.hasMissedPracticeQuestions {
-                Button("틀린 문제만 다시 풀기", action: reviewMissed)
-                    .buttonStyle(RaisedAction())
-                    .accessibilityIdentifier("review-missed")
+            if attempt.vowelMode != .wordPronunciation {
+                missedReviewButton
             }
             Button("다시 풀기", action: retry)
                 .buttonStyle(RaisedAction())
@@ -1375,6 +1383,15 @@ struct ResultsScreen: View {
         }
         .navigationTitle("문제 풀이 결과")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    @ViewBuilder
+    private var missedReviewButton: some View {
+        if attempt.hasMissedPracticeQuestions {
+            Button("틀린 문제만 다시 풀기", action: reviewMissed)
+                .buttonStyle(RaisedAction())
+                .accessibilityIdentifier("review-missed")
+        }
     }
 }
 

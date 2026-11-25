@@ -297,7 +297,7 @@ final class StudyFlowTests: XCTestCase {
         XCTAssertTrue(element("vowel-recall-complete", in: app).exists)
         app.navigationBars.buttons.firstMatch.tap()
 
-        for (mode, optionCount) in [("sound", 4), ("name", 4), ("category", 3)] {
+        for (mode, optionCount) in [("name", 4), ("category", 3)] {
             try reveal(element("vowel-quiz-\(mode)", in: app), in: app).tap()
             let labels = (0..<optionCount).map { element("option-\($0)", in: app).label }
             XCTAssertEqual(Set(labels).count, optionCount)
@@ -312,6 +312,56 @@ final class StudyFlowTests: XCTestCase {
         XCTAssertEqual(element("vowel-writing-example", in: app).label, "אַ")
         try reveal(element("vowel-writing-toggle-example", in: app), in: app).tap()
         XCTAssertFalse(element("vowel-writing-example", in: app).exists)
+    }
+
+    @MainActor
+    func testWordPronunciationQuizCompletesAndRestoresAttempt() throws {
+        let app = launchIsolatedApp()
+        app.tabBars.buttons["문법"].tap()
+        try reveal(element("chapter-2", in: app), in: app).tap()
+        let start = try reveal(element("start-practice", in: app), in: app)
+        XCTAssertTrue(start.label.contains("단어 발음 고르기 · 20문제"))
+        XCTAssertFalse(element("vowel-quiz-sound", in: app).exists)
+        start.tap()
+
+        let word = element("practice-hebrew", in: app)
+        let feedback = element("vowel-feedback", in: app)
+        let submit = element("submit-answer", in: app)
+        var seen: Set<String> = []
+        var correctCount = 0
+        for index in 0..<20 {
+            XCTAssertTrue(app.staticTexts["문제 \(index + 1) / 20"].exists)
+            let spelling = word.label
+            XCTAssertTrue(seen.insert(spelling).inserted)
+            let options = (0..<4).map { element("option-\($0)", in: app) }
+            let choices = options.map(\.label)
+            XCTAssertEqual(Set(choices).count, 4)
+
+            let selection = spelling == "סוּר"
+                ? try XCTUnwrap(choices.firstIndex { $0.contains("사르") }) : 0
+            options[selection].tap()
+            submit.tap()
+            XCTAssertTrue(feedback.exists)
+            XCTAssertTrue(feedback.label.contains("뜻"))
+            if spelling == "סוּר" {
+                XCTAssertTrue(feedback.label.contains("수르"))
+                XCTAssertTrue(feedback.label.contains("물러서라"))
+            }
+            if feedback.label.hasPrefix("정답") { correctCount += 1 }
+            submit.tap()
+        }
+
+        let score = element("result-score", in: app)
+        XCTAssertTrue(score.waitForExistence(timeout: 5))
+        let expected = "\(correctCount)/20"
+        XCTAssertEqual(score.label.replacingOccurrences(of: " ", with: ""), expected)
+        app.terminate()
+        app.launch()
+        app.tabBars.buttons["학습 기록"].tap()
+        try reveal(element("attempt-2", in: app), in: app).tap()
+        XCTAssertEqual(score.label.replacingOccurrences(of: " ", with: ""), expected)
+        try reveal(element("review-missed", in: app), in: app).tap()
+        XCTAssertTrue(app.staticTexts["문제 1 / \(20 - correctCount)"].exists)
     }
 
     @MainActor
@@ -545,9 +595,9 @@ final class StudyFlowTests: XCTestCase {
     }
 
     @MainActor
-    func testEveryAvailableChapterCompletesAndPersists() throws {
+    func testFixedGrammarQuizzesCompleteAndPersist() throws {
         let chapters = [
-            (1, [1, 3, 0, 2, 1]), (2, [1, 0, 2]), (3, [2, 0, 1]),
+            (1, [1, 3, 0, 2, 1]), (3, [2, 0, 1]),
             (4, [0, 1, 2]), (5, [1, 2, 0]), (6, [0, 2, 1]),
             (7, [1, 2, 0]), (8, [2, 0, 1]), (9, [1, 2, 0]),
             (10, [2, 0, 1]), (11, [0, 2, 1]), (12, [1, 2, 0])
