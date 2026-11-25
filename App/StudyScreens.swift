@@ -149,10 +149,12 @@ struct ChapterScreen: View {
     let part: Part?
     let showCatalog: () -> Void
 
+    private var isAlphabet: Bool { chapter.id == 1 }
+
     var body: some View {
-        StudyScroll {
+        StudyScroll(background: isAlphabet ? Color(uiColor: .systemGroupedBackground) : StudyColor.canvas) {
             VStack(alignment: .leading, spacing: 6) {
-                if let part {
+                if let part, !isAlphabet {
                     Text("제\(part.id)부 · \(chapter.id)장").font(.subheadline.bold()).foregroundStyle(StudyColor.accent)
                 }
                 Text(chapter.title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
@@ -165,14 +167,30 @@ struct ChapterScreen: View {
             }
 
             if let lesson = chapter.lesson {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("문법 설명").sectionTitle()
-                    ForEach(lesson.concepts, id: \.self) {
-                        StudyMixedText(value: $0)
-                            .fixedSize(horizontal: false, vertical: true)
+                if isAlphabet {
+                    DisclosureGroup {
+                        VStack(alignment: .leading, spacing: 12) {
+                            lessonConcepts(lesson)
+                        }
+                        .padding(.top, 10)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("문법 설명").font(.headline)
+                            Text("오른쪽에서 왼쪽으로 읽고, 단어 끝에서 모양이 바뀌는 글자 다섯 개를 살펴보세요.")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
                     }
+                    .tint(StudyColor.accent)
+                    .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+                    .accessibilityIdentifier("alphabet-grammar-disclosure")
+                } else {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("문법 설명").sectionTitle()
+                        lessonConcepts(lesson)
+                    }
+                    .studyCard()
                 }
-                .studyCard()
 
                 VStack(alignment: .leading, spacing: 12) {
                     Text("예문과 형태 분석").sectionTitle()
@@ -209,42 +227,46 @@ struct ChapterScreen: View {
         .navigationTitle("\(chapter.id)장")
         .navigationBarTitleDisplayMode(.inline)
     }
+    private func lessonConcepts(_ lesson: Lesson) -> some View {
+        ForEach(lesson.concepts, id: \.self) {
+            StudyMixedText(value: $0)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
 }
 
 private struct AlphabetLesson: View {
     @State private var group = AlphabetGroup.all
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("알파벳 연습").sectionTitle()
-            Picker("연습할 글자", selection: $group) {
+        VStack(alignment: .leading, spacing: 12) {
+            Picker("글자 범위", selection: $group) {
                 ForEach(AlphabetGroup.allCases, id: \.self) { group in
                     Text(group.title).tag(group)
                 }
             }
             .pickerStyle(.menu)
+            .tint(StudyColor.accent)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
             .accessibilityIdentifier("alphabet-group-picker")
-            ForEach([AlphabetQuizMode.name, .shape], id: \.self) { mode in
-                NavigationLink(value: StudyRoute.alphabetQuiz(mode, group)) {
-                    Label(mode.title, systemImage: mode == .name ? "textformat" : "character")
-                }
-                .accessibilityIdentifier("alphabet-quiz-\(mode.rawValue)")
-            }
-            NavigationLink(value: StudyRoute.alphabetWriting(group)) {
-                Label("손가락으로 쓰기", systemImage: "hand.draw")
-            }
-            .accessibilityIdentifier("alphabet-writing")
-            NavigationLink(value: StudyRoute.alphabetRecall(group)) {
-                Label("이름 말해 보기", systemImage: "text.bubble")
-            }
-            .accessibilityIdentifier("alphabet-recall")
-            NavigationLink(value: StudyRoute.alphabetQuiz(.listen, group)) {
-                Label(AlphabetQuizMode.listen.title, systemImage: "ear")
-            }
-            .accessibilityIdentifier("alphabet-quiz-listen")
 
-            Divider()
-            DisclosureGroup("기본 글자 22개") {
+            practiceCard("이름 맞히기", description: "글자를 보고 이름 고르기",
+                         icon: "textformat", route: .alphabetQuiz(.name, group),
+                         id: "alphabet-quiz-name", recommended: true)
+
+            Text("다른 방법으로 연습").font(.headline).accessibilityAddTraits(.isHeader)
+                .padding(.top, 5)
+            practiceCard("모양 맞히기", description: "이름을 보고 글자 고르기",
+                         icon: "character", route: .alphabetQuiz(.shape, group), id: "alphabet-quiz-shape")
+            practiceCard("손가락으로 쓰기", description: "손으로 따라 쓰며 익히기",
+                         icon: "hand.draw", route: .alphabetWriting(group), id: "alphabet-writing")
+            practiceCard("이름 말해 보기", description: "먼저 말하고 정답 확인",
+                         icon: "text.bubble", route: .alphabetRecall(group), id: "alphabet-recall")
+            practiceCard("듣고 고르기", description: "이름을 듣고 글자 고르기",
+                         icon: "ear", route: .alphabetQuiz(.listen, group), id: "alphabet-quiz-listen")
+
+            DisclosureGroup("기본 22자 한눈에 보기") {
                 Text("알레프부터 타브까지 순서대로 보세요. 다섯 글자는 단어 끝에서 모양이 바뀝니다.")
                     .foregroundStyle(.secondary)
                 ForEach(HebrewLetter.all) { letter in
@@ -267,7 +289,45 @@ private struct AlphabetLesson: View {
                         .font(.footnote)
                 }
             }
+            .tint(StudyColor.accent)
+            .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
         }
+    }
+
+    private func practiceCard(_ title: String, description: String, icon: String,
+                              route: StudyRoute, id: String, recommended: Bool = false) -> some View {
+        NavigationLink(value: route) {
+            HStack(spacing: 13) {
+                Image(systemName: icon)
+                    .font(.body.weight(.semibold))
+                    .frame(width: 37, height: 37)
+                    .background(.primary.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    if recommended {
+                        Text("추천 연습").font(.subheadline.weight(.medium))
+                    }
+                    Text(title).font(recommended ? .title3.bold() : .headline)
+                    Text(description).font(.subheadline)
+                        .foregroundStyle(recommended ? Color.white.opacity(0.92) : Color.secondary)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 2)
+                Image(systemName: recommended ? "arrow.right" : "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .accessibilityHidden(true)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .foregroundStyle(recommended ? Color.white : Color.primary)
+            .background(recommended ? StudyColor.button : Color(uiColor: .secondarySystemGroupedBackground),
+                        in: RoundedRectangle(cornerRadius: 16))
+            .contentShape(RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityHint(description)
+        .accessibilityIdentifier(id)
     }
 
     private func letterGlyph(_ glyph: String) -> some View {

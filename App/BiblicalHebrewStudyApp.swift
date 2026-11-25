@@ -241,6 +241,7 @@ private extension Color {
 }
 
 struct StudyScroll<Content: View>: View {
+    var background: Color = StudyColor.canvas
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -252,7 +253,7 @@ struct StudyScroll<Content: View>: View {
             .padding(20)
             .frame(maxWidth: .infinity)
         }
-        .background(StudyColor.canvas.ignoresSafeArea())
+        .background(background.ignoresSafeArea())
     }
 }
 

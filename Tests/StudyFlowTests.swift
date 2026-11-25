@@ -29,6 +29,48 @@ final class StudyFlowTests: XCTestCase {
     }
 
     @MainActor
+    func testAlphabetLayoutPreview() throws {
+        let app = launchIsolatedApp()
+        app.tabBars.buttons["문법"].tap()
+        try reveal(element("chapter-1", in: app), in: app).tap()
+        XCTAssertTrue(element("alphabet-group-picker", in: app).waitForExistence(timeout: 5))
+        _ = try reveal(element("alphabet-quiz-name", in: app), in: app)
+        attachScreenshot(of: app, named: "알파벳 연습 첫 화면")
+        _ = try reveal(element("alphabet-grammar-disclosure", in: app), in: app)
+        attachScreenshot(of: app, named: "알파벳 자료 카드")
+    }
+
+    @MainActor
+    func testAlphabetRedesignedEntryPoints() throws {
+        let app = launchIsolatedApp(noHebrewVoice: true)
+        app.tabBars.buttons["문법"].tap()
+        try reveal(element("chapter-1", in: app), in: app).tap()
+        try reveal(element("alphabet-group-picker", in: app), in: app).tap()
+        app.buttons["1–5번째 글자"].tap()
+
+        let destinations = [
+            ("alphabet-quiz-name", "option-0"),
+            ("alphabet-quiz-shape", "option-0"),
+            ("alphabet-writing", "alphabet-writing-pad"),
+            ("alphabet-recall", "alphabet-recall-glyph"),
+            ("alphabet-quiz-listen", "alphabet-listen-no-voice")
+        ]
+        for (link, destination) in destinations {
+            try reveal(element(link, in: app), in: app).tap()
+            XCTAssertTrue(element(destination, in: app).waitForExistence(timeout: 5), link)
+            if link == "alphabet-quiz-name" {
+                XCTAssertTrue(app.staticTexts["문제 1 / 5"].exists)
+            }
+            app.navigationBars.buttons.firstMatch.tap()
+        }
+
+        let explanation = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "기본 자음 글자는 22개입니다")).firstMatch
+        XCTAssertFalse(explanation.exists)
+        try reveal(element("alphabet-grammar-disclosure", in: app), in: app).tap()
+        XCTAssertTrue(explanation.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testAlphabetShortSetAndHiddenWritingExample() throws {
         let app = launchIsolatedApp()
         app.tabBars.buttons["문법"].tap()
