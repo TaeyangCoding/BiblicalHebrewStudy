@@ -102,6 +102,7 @@ struct Lesson {
         let meaning: String
         let analysis: String
         var verse: BibleReference? = nil
+        var pronunciation: String? = nil
 
         var reference: String { verse?.label ?? "형태 연습" }
         var source: URL? { verse?.url }

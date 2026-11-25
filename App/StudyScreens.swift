@@ -395,7 +395,12 @@ struct ChapterLearningScreen: View {
                 VowelReference()
             }
             VStack(alignment: .leading, spacing: 12) {
-                Text("예문과 형태 분석").sectionTitle()
+                Text(chapter.id == 2 ? "발음 연습" : "예문과 형태 분석").sectionTitle()
+                if chapter.id == 2 {
+                    Text("한글 표기를 참고해 소리 내어 읽어 보세요.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
                 ForEach(lesson.examples.indices, id: \.self) { index in
                     ExampleCard(example: lesson.examples[index], highlightVowels: chapter.id == 2)
                 }
@@ -463,22 +468,6 @@ private struct VowelReference: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HebrewText(value: "שְׁמוֹ    מִזְמוֹר", highlightVowels: true)
                     Text("쉐바는 글자 밑의 세로 두 점입니다. ‘그의 이름’의 첫 쉐바는 발음하고, ‘노래’의 자인 아래 쉐바는 묵음입니다. 쉐바는 위 모음표의 세 유형 밖에서 다룹니다.")
-                }
-                .padding(.top, 8)
-            }
-            .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
-
-            DisclosureGroup("모음별 읽기 도움말") {
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(HebrewVowel.all) { vowel in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(vowel.name).font(.headline)
-                            if let context = vowel.context {
-                                Text(context).font(.subheadline)
-                            }
-                            Text(vowel.explanation).font(.subheadline)
-                        }
-                    }
                 }
                 .padding(.top, 8)
             }
@@ -575,13 +564,16 @@ private struct ExampleCard: View {
                     .accessibilityHint("Sefaria에서 본문 열기")
                     .font(.subheadline.bold())
             } else {
-                Text(example.reference).font(.subheadline.bold()).foregroundStyle(StudyColor.accent)
+                Text(example.pronunciation == nil ? example.reference : "모음 소리 비교").font(.subheadline.bold()).foregroundStyle(StudyColor.accent)
             }
 
             HebrewText(value: example.hebrew, highlightVowels: highlightVowels)
                 .accessibilityIdentifier(home ? "verse" : "example-text")
 
-            if !home {
+            if let pronunciation = example.pronunciation {
+                Text(pronunciation).font(.title2.bold())
+                Text(example.meaning).font(.subheadline).foregroundStyle(.secondary)
+            } else if !home {
                 StudyMixedText(value: example.meaning, relativeTo: .headline, highlightVowels: highlightVowels)
                     .font(.headline)
                 StudyMixedText(value: example.analysis, relativeTo: .subheadline, highlightVowels: highlightVowels)

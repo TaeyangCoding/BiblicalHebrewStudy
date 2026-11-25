@@ -37,12 +37,12 @@ extension Lesson {
             examples: [
                 .init(hebrew: "קֹדֶשׁ", meaning: "거룩함",
                       analysis: "첫 글자 ק 위의 홀렘은 o입니다. 이 단어에서는 모음에 바브가 따로 쓰이지 않았습니다.",
-                      verse: .init(.exodus, 3, 5)),
+                      verse: .init(.exodus, 3, 5), pronunciation: "코데쉬"),
                 .init(hebrew: "סוּר", meaning: "물러서라",
                       analysis: "바브 안의 점이 u를 표시합니다. 홀렘에서 본 점의 위치와 비교해 보세요.",
-                      verse: .init(.psalms, 34, 15)),
-                .init(hebrew: "בַ בִ בֹ", meaning: "a, i, o 모음 비교",
-                      analysis: "베트를 그대로 두고 아래 가로획, 아래 점, 위 점 순으로 바꾸어 보았습니다.")
+                      verse: .init(.psalms, 34, 15), pronunciation: "수르"),
+                .init(hebrew: "בַּ בִּ בֹּ", meaning: "a, i, o 모음 비교",
+                      analysis: "베트를 그대로 두고 아래 가로획, 아래 점, 위 점 순으로 바꾸어 보았습니다.", pronunciation: "바 · 비 · 보")
             ],
             questions: [
                 .init("첫 자음의 홀렘을 어느 소리로 읽나요?", "קֹדֶשׁ", ["u", "o", "i"], correct: 1,
