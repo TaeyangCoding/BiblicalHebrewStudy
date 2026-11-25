@@ -14,7 +14,7 @@ final class StudyFlowTests: XCTestCase {
         try reveal(start, in: app).tap()
         XCTAssertTrue(element("alphabet-quiz-name", in: app).waitForExistence(timeout: 5))
         try reveal(element("start-practice", in: app), in: app).tap()
-        for selection in [1, 0, 2] {
+        for selection in [0, 2] {
             try reveal(element("option-\(selection)", in: app), in: app).tap()
             try reveal(element("submit-answer", in: app), in: app).tap()
         }
@@ -34,7 +34,7 @@ final class StudyFlowTests: XCTestCase {
         app.tabBars.buttons["문법"].tap()
         try reveal(element("chapter-1", in: app), in: app).tap()
         let grammar = try reveal(element("alphabet-grammar-disclosure", in: app), in: app)
-        let letters = try reveal(element("alphabet-reference-disclosure", in: app), in: app)
+        let letters = try reveal(element("alphabet-learning-link", in: app), in: app)
         let finalForms = try reveal(element("start-practice", in: app), in: app)
         XCTAssertLessThan(grammar.frame.minY, letters.frame.minY)
         XCTAssertLessThan(letters.frame.minY, finalForms.frame.minY)
@@ -43,6 +43,43 @@ final class StudyFlowTests: XCTestCase {
         attachScreenshot(of: app, named: "알파벳 연습 첫 화면")
         _ = try reveal(element("alphabet-grammar-disclosure", in: app), in: app)
         attachScreenshot(of: app, named: "알파벳 자료 카드")
+    }
+
+    @MainActor
+    func testAlphabetChapterOmitsSentenceExamplesAndCopy() throws {
+        let app = launchIsolatedApp()
+        app.tabBars.buttons["문법"].tap()
+        try reveal(element("chapter-1", in: app), in: app).tap()
+        _ = try reveal(element("study-chapter-sources", in: app), in: app)
+        XCTAssertFalse(element("example-text", in: app).exists)
+        XCTAssertFalse(element("copy-example", in: app).exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        try reveal(element("chapter-2", in: app), in: app).tap()
+        _ = try reveal(element("copy-example", in: app), in: app)
+    }
+
+    @MainActor
+    func testAlphabetLearningListAndBack() throws {
+        let app = launchIsolatedApp()
+        try reveal(element("home-start-lesson", in: app), in: app).tap()
+        try reveal(element("alphabet-learning-link", in: app), in: app).tap()
+        XCTAssertTrue(app.navigationBars["알파벳 학습"].waitForExistence(timeout: 5))
+        XCTAssertTrue(element("alphabet-learning-letter-1", in: app).label.contains("알레프"))
+        let finalForm = element("alphabet-learning-letter-11", in: app)
+        XCTAssertTrue(finalForm.label.contains("문미형"))
+        let last = element("alphabet-learning-letter-22", in: app)
+        XCTAssertTrue(last.label.contains("타브"))
+        XCTAssertFalse(element("alphabet-group-picker", in: app).exists)
+        XCTAssertFalse(element("copy-example", in: app).exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["1장"].waitForExistence(timeout: 5))
+        attachScreenshot(of: app, named: "알파벳 학습 진입 카드")
+        try reveal(element("alphabet-learning-link", in: app), in: app).tap()
+        XCTAssertTrue(element("alphabet-learning-letter-1", in: app).waitForExistence(timeout: 5))
+        attachScreenshot(of: app, named: "알파벳 학습 목록")
+        app.navigationBars.buttons.firstMatch.tap()
+        try reveal(element("alphabet-quiz-name", in: app), in: app).tap()
+        XCTAssertTrue(app.staticTexts["문제 1 / 22"].waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -58,11 +95,6 @@ final class StudyFlowTests: XCTestCase {
         try reveal(element("start-practice", in: app), in: app).tap()
         XCTAssertTrue(element("option-0", in: app).waitForExistence(timeout: 5))
         app.navigationBars.buttons.firstMatch.tap()
-        let reference = try reveal(element("alphabet-reference-disclosure", in: app), in: app)
-        reference.tap()
-        try reveal(element("alphabet-group-picker", in: app), in: app).tap()
-        app.buttons["1–5번째 글자"].tap()
-        reference.tap()
 
         let destinations = [
             ("alphabet-quiz-name", "option-0"),
@@ -75,7 +107,7 @@ final class StudyFlowTests: XCTestCase {
             try reveal(element(link, in: app), in: app).tap()
             XCTAssertTrue(element(destination, in: app).waitForExistence(timeout: 5), link)
             if link == "alphabet-quiz-name" {
-                XCTAssertTrue(app.staticTexts["문제 1 / 5"].exists)
+                XCTAssertTrue(app.staticTexts["문제 1 / 22"].exists)
             }
             app.navigationBars.buttons.firstMatch.tap()
         }
@@ -110,17 +142,12 @@ final class StudyFlowTests: XCTestCase {
     }
 
     @MainActor
-    func testAlphabetShortSetAndHiddenWritingExample() throws {
+    func testAlphabetHiddenWritingExamplePersistsAcrossNextLetter() throws {
         let app = launchIsolatedApp()
         app.tabBars.buttons["문법"].tap()
         try reveal(element("chapter-1", in: app), in: app).tap()
-        let reference = try reveal(element("alphabet-reference-disclosure", in: app), in: app)
-        reference.tap()
-        try reveal(element("alphabet-group-picker", in: app), in: app).tap()
-        app.buttons["1–5번째 글자"].tap()
-        reference.tap()
         try reveal(element("alphabet-writing", in: app), in: app).tap()
-        XCTAssertTrue(app.staticTexts["글자 1 / 5"].exists)
+        XCTAssertTrue(app.staticTexts["글자 1 / 22"].exists)
         let toggle = element("alphabet-writing-toggle-example", in: app)
         let example = element("alphabet-writing-example", in: app)
         XCTAssertEqual(example.label, "א")
@@ -130,13 +157,9 @@ final class StudyFlowTests: XCTestCase {
         XCTAssertFalse(example.exists)
         try reveal(toggle, in: app).tap()
         XCTAssertEqual(example.label, "ב")
-        for _ in 0..<4 {
-            try reveal(element("alphabet-writing-next", in: app), in: app).tap()
-        }
-        XCTAssertTrue(element("alphabet-writing-complete", in: app).exists)
         app.navigationBars.buttons.firstMatch.tap()
         try reveal(element("alphabet-quiz-name", in: app), in: app).tap()
-        XCTAssertTrue(app.staticTexts["문제 1 / 5"].exists)
+        XCTAssertTrue(app.staticTexts["문제 1 / 22"].exists)
     }
 
     @MainActor
@@ -288,7 +311,7 @@ final class StudyFlowTests: XCTestCase {
         try reveal(element("chapter-1", in: app), in: app).tap()
         try reveal(element("start-practice", in: app), in: app).tap()
 
-        for selection in [1, 1, 2] {
+        for selection in [1, 2] {
             let submit = element("submit-answer", in: app)
             XCTAssertTrue(submit.exists)
             XCTAssertFalse(submit.isEnabled)
@@ -299,15 +322,15 @@ final class StudyFlowTests: XCTestCase {
 
         let score = element("result-score", in: app)
         XCTAssertTrue(score.waitForExistence(timeout: 5))
-        XCTAssertTrue(score.label.replacingOccurrences(of: " ", with: "").contains("2/3"))
-        attachScreenshot(of: app, named: "1장 · 3문항 채점 결과")
+        XCTAssertTrue(score.label.replacingOccurrences(of: " ", with: "").contains("1/2"))
+        attachScreenshot(of: app, named: "1장 · 2문항 채점 결과")
 
         app.terminate()
         app.launch()
         try reveal(element("history-link", in: app), in: app).tap()
         try reveal(element("attempt-1", in: app), in: app).tap()
         XCTAssertTrue(score.waitForExistence(timeout: 5))
-        XCTAssertTrue(score.label.replacingOccurrences(of: " ", with: "").contains("2/3"))
+        XCTAssertTrue(score.label.replacingOccurrences(of: " ", with: "").contains("1/2"))
 
         app.terminate()
         let freshApp = launchIsolatedApp()
@@ -366,7 +389,7 @@ final class StudyFlowTests: XCTestCase {
     @MainActor
     func testEveryAvailableChapterCompletesAndPersists() throws {
         let chapters = [
-            (1, [1, 0, 2]), (2, [1, 0, 2]), (3, [2, 0, 1]),
+            (1, [0, 2]), (2, [1, 0, 2]), (3, [2, 0, 1]),
             (4, [0, 1, 2]), (5, [1, 2, 0]), (6, [0, 2, 1]),
             (7, [1, 2, 0]), (8, [2, 0, 1]), (9, [1, 2, 0]),
             (10, [2, 0, 1]), (11, [0, 2, 1]), (12, [1, 2, 0])
@@ -381,14 +404,11 @@ final class StudyFlowTests: XCTestCase {
                     XCTAssertTrue(app.staticTexts["문법 설명"].waitForExistence(timeout: 5))
                     attachScreenshot(of: app, named: "문법 설명 · 혼합 글꼴")
                 }
-                let example = try reveal(element("example-text", in: app), in: app)
-                XCTAssertTrue(example.label.unicodeScalars.contains { (0x05D0...0x05EA).contains($0.value) })
-
-                if chapter == 1 {
-                    for _ in 0..<9 where !element("start-practice", in: app).isHittable {
-                        app.swipeDown()
-                    }
+                if chapter != 1 {
+                    let example = try reveal(element("example-text", in: app), in: app)
+                    XCTAssertTrue(example.label.unicodeScalars.contains { (0x05D0...0x05EA).contains($0.value) })
                 }
+
                 try reveal(element("start-practice", in: app), in: app).tap()
                 for (index, answer) in answers.enumerated() {
                     if chapter == 4 && index == 2 {
@@ -400,7 +420,7 @@ final class StudyFlowTests: XCTestCase {
 
                 let score = element("result-score", in: app)
                 XCTAssertTrue(score.waitForExistence(timeout: 5))
-                XCTAssertEqual(score.label.replacingOccurrences(of: " ", with: ""), "3/3")
+                XCTAssertEqual(score.label.replacingOccurrences(of: " ", with: ""), "\(answers.count)/\(answers.count)")
                 app.navigationBars.buttons.firstMatch.tap()
                 app.navigationBars.buttons.firstMatch.tap()
             }
@@ -409,9 +429,9 @@ final class StudyFlowTests: XCTestCase {
         app.terminate()
         app.launch()
         try reveal(element("history-link", in: app), in: app).tap()
-        for (chapter, _) in chapters.reversed() {
+        for (chapter, answers) in chapters.reversed() {
             let attempt = try reveal(element("attempt-\(chapter)", in: app), in: app)
-            XCTAssertTrue(attempt.label.replacingOccurrences(of: " ", with: "").contains("3/3"))
+            XCTAssertTrue(attempt.label.replacingOccurrences(of: " ", with: "").contains("\(answers.count)/\(answers.count)"))
         }
         app.tabBars.buttons["홈"].tap()
         XCTAssertTrue(element("home-lessons-completed", in: app).waitForExistence(timeout: 5))

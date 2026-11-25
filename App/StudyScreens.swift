@@ -191,14 +191,14 @@ struct ChapterScreen: View {
                     .studyCard()
                 }
 
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("예문과 형태 분석").sectionTitle()
-                    ForEach(lesson.examples.indices, id: \.self) {
-                        ExampleCard(example: lesson.examples[$0])
-                    }
-                }
-
                 if !isAlphabet {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("예문과 형태 분석").sectionTitle()
+                        ForEach(lesson.examples.indices, id: \.self) {
+                            ExampleCard(example: lesson.examples[$0])
+                        }
+                    }
+
                     NavigationLink("연습 문제 풀기", value: StudyRoute.practice(chapter.id))
                         .buttonStyle(RaisedAction())
                         .accessibilityIdentifier("start-practice")
@@ -207,8 +207,11 @@ struct ChapterScreen: View {
                 VStack(alignment: .leading, spacing: 8) {
                     NavigationLink("학습 자료와 출처", value: StudyRoute.support)
                         .font(.headline)
-                    Text("성경 예문은 웨스트민스터 레닌그라드 사본을 바탕으로 낭송 부호를 생략했습니다. 한국어 해석과 풀이는 학습용입니다.")
-                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("study-chapter-sources")
+                    if !isAlphabet {
+                        Text("성경 예문은 웨스트민스터 레닌그라드 사본을 바탕으로 낭송 부호를 생략했습니다. 한국어 해석과 풀이는 학습용입니다.")
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 .font(.footnote)
             } else {
@@ -237,76 +240,26 @@ struct ChapterScreen: View {
 }
 
 private struct AlphabetLesson: View {
-    @State private var group = AlphabetGroup.all
-    @State private var showsAlphabet = false
-
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 12) {
-                Button {
-                    showsAlphabet.toggle()
-                } label: {
-                    HStack {
-                        Text("알파벳 보기").font(.headline)
-                        Spacer()
-                        Image(systemName: showsAlphabet ? "chevron.down" : "chevron.right")
-                            .accessibilityHidden(true)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityValue(showsAlphabet ? "펼쳐짐" : "접힘")
-                .accessibilityIdentifier("alphabet-reference-disclosure")
-
-                if showsAlphabet {
-                    Text("알레프부터 타브까지 순서대로 보세요. 다섯 글자는 단어 끝에서 모양이 바뀝니다.")
-                        .foregroundStyle(.secondary)
-                    Picker("연습할 글자 범위", selection: $group) {
-                        ForEach(AlphabetGroup.allCases, id: \.self) { group in
-                            Text(group.title).tag(group)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .accessibilityIdentifier("alphabet-group-picker")
-                    ForEach(HebrewLetter.all) { letter in
-                        HStack {
-                            Text(letter.name)
-                            Spacer()
-                            if let final = letter.final {
-                                Text("어말형")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                letterGlyph(final)
-                            }
-                            letterGlyph(letter.glyph)
-                        }
-                        .accessibilityElement(children: .combine)
-                        Divider()
-                    }
-                    if let source = URL(string: "https://drbarrick.org/wp-content/uploads/2017/01/B_B_Hebrew_Grammar_2012.pdf") {
-                        Link("알파벳과 어말형 출처 · Barrick & Busenitz", destination: source)
-                            .font(.footnote)
-                    }
-                }
-            }
-            .tint(StudyColor.accent)
-            .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+            practiceCard("알파벳 학습", description: "글자 22개와 이름, 문미형 살펴보기",
+                         icon: "book", route: .alphabetLearning, id: "alphabet-learning-link")
 
             practiceCard("문미형 연습", description: "단어 끝에서 달라지는 글자 익히기",
                          icon: "text.alignright", route: .practice(1), id: "start-practice")
 
             practiceCard("이름 맞히기", description: "글자를 보고 이름 고르기",
-                         icon: "textformat", route: .alphabetQuiz(.name, group),
+                         icon: "textformat", route: .alphabetQuiz(.name, .all),
                          id: "alphabet-quiz-name", recommended: true)
 
             practiceCard("모양 맞히기", description: "이름을 보고 글자 고르기",
-                         icon: "character", route: .alphabetQuiz(.shape, group), id: "alphabet-quiz-shape")
+                         icon: "character", route: .alphabetQuiz(.shape, .all), id: "alphabet-quiz-shape")
             practiceCard("손가락으로 쓰기", description: "손으로 따라 쓰며 익히기",
-                         icon: "hand.draw", route: .alphabetWriting(group), id: "alphabet-writing")
+                         icon: "hand.draw", route: .alphabetWriting(.all), id: "alphabet-writing")
             practiceCard("이름 말해 보기", description: "먼저 말하고 정답 확인",
-                         icon: "text.bubble", route: .alphabetRecall(group), id: "alphabet-recall")
+                         icon: "text.bubble", route: .alphabetRecall(.all), id: "alphabet-recall")
             practiceCard("듣고 고르기", description: "이름을 듣고 글자 고르기",
-                         icon: "ear", route: .alphabetQuiz(.listen, group), id: "alphabet-quiz-listen")
+                         icon: "ear", route: .alphabetQuiz(.listen, .all), id: "alphabet-quiz-listen")
         }
     }
 
@@ -346,9 +299,47 @@ private struct AlphabetLesson: View {
         .accessibilityIdentifier(id)
     }
 
-    private func letterGlyph(_ glyph: String) -> some View {
-        HebrewText(value: glyph, compact: true)
-            .fixedSize(horizontal: true, vertical: false)
+}
+
+struct AlphabetLearningScreen: View {
+    var body: some View {
+        StudyScroll(background: Color(uiColor: .systemGroupedBackground)) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("알파벳 학습").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                Text("알레프부터 타브까지 22자입니다. 다섯 글자는 단어 끝에서 문미형으로 바뀝니다.")
+                    .foregroundStyle(.secondary)
+            }
+
+            VStack(spacing: 10) {
+                ForEach(Array(HebrewLetter.all.enumerated()), id: \.element.id) { index, letter in
+                    HStack(spacing: 12) {
+                        Text(letter.name).font(.headline)
+                        Spacer(minLength: 4)
+                        if let final = letter.final {
+                            VStack(spacing: 2) {
+                                Text("문미형").font(.subheadline).foregroundStyle(.secondary)
+                                glyph(final)
+                            }
+                        }
+                        glyph(letter.glyph)
+                    }
+                    .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("alphabet-learning-letter-\(index + 1)")
+                }
+            }
+
+            if let source = URL(string: "https://drbarrick.org/wp-content/uploads/2017/01/B_B_Hebrew_Grammar_2012.pdf") {
+                Link("알파벳과 문미형 출처 · Barrick & Busenitz", destination: source)
+                    .font(.footnote)
+            }
+        }
+        .navigationTitle("알파벳 학습")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func glyph(_ text: String) -> some View {
+        HebrewText(value: text, compact: true).fixedSize(horizontal: true, vertical: false)
     }
 }
 
