@@ -422,21 +422,37 @@ struct ChapterLearningScreen: View {
 
 private struct VowelReference: View {
     private static let heVowelLetters: [VowelTable.Row] = [
-        .init(name: "카메츠-헤", glyph: "אָה", sound: "a · 아"),
-        .init(name: "체레-헤", glyph: "אֵה", sound: "e · 에"),
-        .init(name: "세골-헤", glyph: "אֶה", sound: "e · 에"),
-        .init(name: "홀렘-헤", glyph: "אֹה", sound: "o · 오"),
+        .init(name: "카메츠-헤", glyph: "אָה", family: .a),
+        .init(name: "체레-헤", glyph: "אֵה", family: .e),
+        .init(name: "세골-헤", glyph: "אֶה", family: .e),
+        .init(name: "홀렘-헤", glyph: "אֹה", family: .o),
     ]
 
     private static let yodVowelLetters: [VowelTable.Row] = [
-        .init(name: "체레-요드", glyph: "אֵי", sound: "e · 에"),
-        .init(name: "세골-요드", glyph: "אֶי", sound: "e · 에"),
+        .init(name: "체레-요드", glyph: "אֵי", family: .e),
+        .init(name: "세골-요드", glyph: "אֶי", family: .e),
     ]
+
+    private static let vowelLetterRows: [VowelSummaryTable.Row] = [
+        .init(title: "헤", glyph: "ה", entries: heVowelLetters),
+        .init(title: "바브", glyph: "ו", entries: HebrewVowel.all
+            .filter { $0.usesVowelLetter && $0.sound != .i }.map { .init($0) }),
+        .init(title: "요드", glyph: "י", entries: yodVowelLetters + HebrewVowel.all
+            .filter { $0.usesVowelLetter && $0.sound == .i }.map { .init($0) }),
+    ]
+
+    private static let basicSummaryRows: [VowelSummaryTable.Row] = HebrewVowel.Category.allCases.map { category in
+        let entries = HebrewVowel.all.filter { $0.category == category && !$0.usesVowelLetter }.map { vowel in
+            // In the summary, qamats and qatan use the same printed sign.
+            VowelTable.Row(vowel, glyph: category == .short && vowel.sound == .o ? "אָ" : nil)
+        }
+        return .init(title: category.rawValue, entries: entries)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("모음표 요약").sectionTitle()
-            VowelSummaryTable()
+            VowelSummaryTable(rows: Self.basicSummaryRows)
             Text("—는 해당하는 기본 부호가 없다는 뜻입니다. 히렉-요드와 슈렉처럼 모음 문자가 결합한 형태는 아래 표에서 볼 수 있습니다.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -448,16 +464,15 @@ private struct VowelReference: View {
             ForEach(HebrewVowel.Category.allCases, id: \.self) { category in
                 Text(category.rawValue).font(.headline).accessibilityAddTraits(.isHeader)
                 VowelTable(rows: HebrewVowel.all.filter { $0.category == category && !$0.usesVowelLetter }
-                    .map(VowelTable.Row.init))
+                    .map { VowelTable.Row($0) })
             }
 
             Text("모음 문자").sectionTitle()
             StudyMixedText(value: "ה(헤), ו(바브), י(요드)는 모음 소리를 나타내는 데에도 쓰입니다. 모음 부호와 이 글자들이 함께 쓰이는 표기를 비교해 보세요.")
                 .foregroundStyle(.secondary)
-            VowelTable(rows: Self.heVowelLetters
-                + HebrewVowel.all.filter { $0.usesVowelLetter && $0.sound != .i }.map(VowelTable.Row.init)
-                + Self.yodVowelLetters
-                + HebrewVowel.all.filter { $0.usesVowelLetter && $0.sound == .i }.map(VowelTable.Row.init))
+            Text("모음 문자 요약표").font(.headline).accessibilityAddTraits(.isHeader)
+            VowelSummaryTable(rows: Self.vowelLetterRows)
+            VowelTable(rows: Self.vowelLetterRows.flatMap(\.entries))
 
             DisclosureGroup("카메츠와 카메츠-하투프") {
                 VStack(alignment: .leading, spacing: 8) {
@@ -495,11 +510,18 @@ private struct VowelReference: View {
 }
 
 private struct VowelSummaryTable: View {
+    struct Row: Identifiable {
+        let title: String
+        var glyph: String?
+        let entries: [VowelTable.Row]
+        var id: String { title }
+    }
+
+    let rows: [Row]
     @ScaledMetric(relativeTo: .caption) private var cellWidth = 53.0
-    @ScaledMetric(relativeTo: .caption) private var rowLabelWidth = 32.0
+    @ScaledMetric(relativeTo: .caption) private var rowLabelWidth = 38.0
 
     private let sounds = HebrewVowel.Sound.allCases
-    private let basicVowels = HebrewVowel.all.filter { !$0.usesVowelLetter }
 
     var body: some View {
         ScrollView(.horizontal) {
@@ -514,15 +536,19 @@ private struct VowelSummaryTable: View {
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
 
-                ForEach(HebrewVowel.Category.allCases, id: \.self) { category in
+                ForEach(rows) { row in
                     Divider().gridCellUnsizedAxes(.horizontal)
-                    GridRow {
-                        Text(rowLabel(category))
-                            .font(.caption.bold())
-                            .frame(width: rowLabelWidth)
-                            .accessibilityHidden(true)
+                    GridRow(alignment: .top) {
+                        VStack(spacing: 2) {
+                            if let glyph = row.glyph {
+                                HebrewText(value: glyph, compact: true).fixedSize()
+                            }
+                            Text(row.title).font(.caption.bold()).multilineTextAlignment(.center)
+                        }
+                        .frame(width: rowLabelWidth)
+                        .accessibilityHidden(true)
                         ForEach(sounds, id: \.self) { sound in
-                            cell(category: category, sound: sound)
+                            cell(row: row, sound: sound)
                         }
                     }
                 }
@@ -531,38 +557,30 @@ private struct VowelSummaryTable: View {
         .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
     }
 
-    private func rowLabel(_ category: HebrewVowel.Category) -> String {
-        switch category {
-        case .long: "장"
-        case .short: "단"
-        case .reduced: "축약"
-        }
-    }
-
-    @ViewBuilder
-    private func cell(category: HebrewVowel.Category, sound: HebrewVowel.Sound) -> some View {
-        if let vowel = basicVowels.first(where: { $0.category == category && $0.sound == sound }) {
-            // The summary compares the shared printed sign. The detail table shows qatan's distinct digital form.
-            let glyph = category == .short && sound == .o ? "אָ" : vowel.example
-            VStack(spacing: 2) {
-                HebrewText(value: glyph, compact: true, highlightVowels: true)
-                    .fixedSize(horizontal: true, vertical: false)
-                Text(vowel.name)
+    private func cell(row: Row, sound: HebrewVowel.Sound) -> some View {
+        let entries = row.entries.filter { $0.family == sound }
+        return VStack(spacing: 8) {
+            if entries.isEmpty {
+                Text("—")
                     .font(.caption)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
             }
-            .frame(width: cellWidth)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(category.rawValue), \(sound.rawValue) 계열, \(vowel.name), \(vowel.pronunciation)")
-            .accessibilityIdentifier("vowel-summary-\(vowel.name)")
-        } else {
-            Text("—")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .frame(width: cellWidth)
-                .accessibilityHidden(true)
+            ForEach(entries) { entry in
+                VStack(spacing: 2) {
+                    HebrewText(value: entry.glyph, compact: true, highlightVowels: true)
+                        .fixedSize(horizontal: true, vertical: false)
+                    Text(entry.name)
+                        .font(.caption)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(row.title), \(sound.rawValue) 계열, \(entry.name), \(entry.pronunciation)")
+                .accessibilityIdentifier("vowel-summary-\(entry.name)")
+            }
         }
+        .frame(width: cellWidth)
     }
 }
 
@@ -570,17 +588,21 @@ private struct VowelTable: View {
     struct Row: Identifiable {
         let name: String
         let glyph: String
-        let sound: String
+        let family: HebrewVowel.Sound
+        let pronunciation: String
+        var sound: String { "\(family.rawValue) · \(pronunciation)" }
         var id: String { name }
 
-        init(name: String, glyph: String, sound: String) {
+        init(name: String, glyph: String, family: HebrewVowel.Sound, pronunciation: String? = nil) {
             self.name = name
             self.glyph = glyph
-            self.sound = sound
+            self.family = family
+            self.pronunciation = pronunciation ?? family.korean
         }
 
-        init(_ vowel: HebrewVowel) {
-            self.init(name: vowel.name, glyph: vowel.example, sound: "\(vowel.sound.rawValue) · \(vowel.pronunciation)")
+        init(_ vowel: HebrewVowel, glyph: String? = nil) {
+            self.init(name: vowel.name, glyph: glyph ?? vowel.example,
+                      family: vowel.sound, pronunciation: vowel.pronunciation)
         }
     }
 
