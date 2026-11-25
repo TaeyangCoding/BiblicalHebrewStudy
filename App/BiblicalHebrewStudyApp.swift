@@ -242,6 +242,7 @@ private extension Color {
 
 struct StudyScroll<Content: View>: View {
     var background: Color = StudyColor.canvas
+    var horizontalPadding: CGFloat = 20
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -250,7 +251,8 @@ struct StudyScroll<Content: View>: View {
                 content
             }
             .frame(maxWidth: 620)
-            .padding(20)
+            .padding(.horizontal, horizontalPadding)
+            .padding(.vertical, 20)
             .frame(maxWidth: .infinity)
         }
         .background(background.ignoresSafeArea())

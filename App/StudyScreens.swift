@@ -160,9 +160,7 @@ struct ChapterScreen: View {
                 Text(chapter.title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
             }
 
-            if chapter.id == 1 {
-                AlphabetLesson()
-            } else if chapter.id == 2 {
+            if chapter.id == 2 {
                 VowelLesson()
             }
 
@@ -184,6 +182,7 @@ struct ChapterScreen: View {
                     .tint(StudyColor.accent)
                     .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
                     .accessibilityIdentifier("alphabet-grammar-disclosure")
+                    AlphabetLesson()
                 } else {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("문법 설명").sectionTitle()
@@ -199,9 +198,11 @@ struct ChapterScreen: View {
                     }
                 }
 
-                NavigationLink(chapter.id == 1 ? "끝글자 연습 문제 풀기" : "연습 문제 풀기", value: StudyRoute.practice(chapter.id))
-                    .buttonStyle(RaisedAction())
-                    .accessibilityIdentifier("start-practice")
+                if !isAlphabet {
+                    NavigationLink("연습 문제 풀기", value: StudyRoute.practice(chapter.id))
+                        .buttonStyle(RaisedAction())
+                        .accessibilityIdentifier("start-practice")
+                }
 
                 VStack(alignment: .leading, spacing: 8) {
                     NavigationLink("학습 자료와 출처", value: StudyRoute.support)
@@ -237,26 +238,67 @@ struct ChapterScreen: View {
 
 private struct AlphabetLesson: View {
     @State private var group = AlphabetGroup.all
+    @State private var showsAlphabet = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Picker("글자 범위", selection: $group) {
-                ForEach(AlphabetGroup.allCases, id: \.self) { group in
-                    Text(group.title).tag(group)
+            VStack(alignment: .leading, spacing: 12) {
+                Button {
+                    showsAlphabet.toggle()
+                } label: {
+                    HStack {
+                        Text("알파벳 보기").font(.headline)
+                        Spacer()
+                        Image(systemName: showsAlphabet ? "chevron.down" : "chevron.right")
+                            .accessibilityHidden(true)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityValue(showsAlphabet ? "펼쳐짐" : "접힘")
+                .accessibilityIdentifier("alphabet-reference-disclosure")
+
+                if showsAlphabet {
+                    Text("알레프부터 타브까지 순서대로 보세요. 다섯 글자는 단어 끝에서 모양이 바뀝니다.")
+                        .foregroundStyle(.secondary)
+                    Picker("연습할 글자 범위", selection: $group) {
+                        ForEach(AlphabetGroup.allCases, id: \.self) { group in
+                            Text(group.title).tag(group)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .accessibilityIdentifier("alphabet-group-picker")
+                    ForEach(HebrewLetter.all) { letter in
+                        HStack {
+                            Text(letter.name)
+                            Spacer()
+                            if let final = letter.final {
+                                Text("어말형")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                letterGlyph(final)
+                            }
+                            letterGlyph(letter.glyph)
+                        }
+                        .accessibilityElement(children: .combine)
+                        Divider()
+                    }
+                    if let source = URL(string: "https://drbarrick.org/wp-content/uploads/2017/01/B_B_Hebrew_Grammar_2012.pdf") {
+                        Link("알파벳과 어말형 출처 · Barrick & Busenitz", destination: source)
+                            .font(.footnote)
+                    }
                 }
             }
-            .pickerStyle(.menu)
             .tint(StudyColor.accent)
-            .frame(maxWidth: .infinity, alignment: .leading)
             .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
-            .accessibilityIdentifier("alphabet-group-picker")
+
+            practiceCard("문미형 연습", description: "단어 끝에서 달라지는 글자 익히기",
+                         icon: "text.alignright", route: .practice(1), id: "start-practice")
 
             practiceCard("이름 맞히기", description: "글자를 보고 이름 고르기",
                          icon: "textformat", route: .alphabetQuiz(.name, group),
                          id: "alphabet-quiz-name", recommended: true)
 
-            Text("다른 방법으로 연습").font(.headline).accessibilityAddTraits(.isHeader)
-                .padding(.top, 5)
             practiceCard("모양 맞히기", description: "이름을 보고 글자 고르기",
                          icon: "character", route: .alphabetQuiz(.shape, group), id: "alphabet-quiz-shape")
             practiceCard("손가락으로 쓰기", description: "손으로 따라 쓰며 익히기",
@@ -265,32 +307,6 @@ private struct AlphabetLesson: View {
                          icon: "text.bubble", route: .alphabetRecall(group), id: "alphabet-recall")
             practiceCard("듣고 고르기", description: "이름을 듣고 글자 고르기",
                          icon: "ear", route: .alphabetQuiz(.listen, group), id: "alphabet-quiz-listen")
-
-            DisclosureGroup("기본 22자 한눈에 보기") {
-                Text("알레프부터 타브까지 순서대로 보세요. 다섯 글자는 단어 끝에서 모양이 바뀝니다.")
-                    .foregroundStyle(.secondary)
-                ForEach(HebrewLetter.all) { letter in
-                    HStack {
-                        Text(letter.name)
-                        Spacer()
-                        if let final = letter.final {
-                            Text("어말형")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            letterGlyph(final)
-                        }
-                        letterGlyph(letter.glyph)
-                    }
-                    .accessibilityElement(children: .combine)
-                    Divider()
-                }
-                if let source = URL(string: "https://drbarrick.org/wp-content/uploads/2017/01/B_B_Hebrew_Grammar_2012.pdf") {
-                    Link("알파벳과 어말형 출처 · Barrick & Busenitz", destination: source)
-                        .font(.footnote)
-                }
-            }
-            .tint(StudyColor.accent)
-            .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
         }
     }
 
@@ -656,7 +672,7 @@ struct HandwritingScreen: View {
     private var identifier: String { isVowel ? "vowel-writing" : "alphabet-writing" }
 
     var body: some View {
-        StudyScroll {
+        StudyScroll(horizontalPadding: isVowel ? 20 : 14) {
             if finished {
                 Text("쓰기 연습 완료").sectionTitle()
                     .accessibilityIdentifier("\(identifier)-complete")
@@ -670,22 +686,28 @@ struct HandwritingScreen: View {
                 Text("\(unit) \(index + 1) / \(items.count)")
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(.secondary)
-                HStack(alignment: .firstTextBaseline) {
-                    Text(example.name).sectionTitle()
-                    HebrewText(value: example.glyph)
-                        .opacity(showsExample ? 1 : 0)
-                        .accessibilityHidden(!showsExample)
-                        .accessibilityIdentifier("\(identifier)-example")
+                if isVowel {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(example.name).sectionTitle()
+                        exampleGlyph
+                    }
+                    exampleToggle
+                    Text(showsExample
+                         ? "자음과 모음점을 예시처럼 쓰고 점의 위치를 직접 비교하세요."
+                         : "이름만 보고 써 보세요. 다 쓴 뒤 예시를 열어 직접 비교할 수 있어요.")
+                        .foregroundStyle(.secondary)
+                } else {
+                    HStack(alignment: .top) {
+                        Text(example.name).sectionTitle()
+                        Spacer(minLength: 8)
+                        VStack(alignment: .trailing, spacing: 6) {
+                            exampleGlyph.fixedSize(horizontal: true, vertical: false)
+                            exampleToggle
+                        }
+                    }
+                    Text(showsExample ? "아래 칸에 알파벳을 따라 써 보세요." : "이름을 보고 알파벳을 써 보세요.")
+                        .foregroundStyle(.secondary)
                 }
-                Button(showsExample ? "예시 숨기기" : "예시 보기") {
-                    showsExample.toggle()
-                }
-                .buttonStyle(.bordered)
-                .accessibilityIdentifier("\(identifier)-toggle-example")
-                Text(showsExample
-                     ? (isVowel ? "자음과 모음점을 예시처럼 쓰고 점의 위치를 직접 비교하세요." : "손가락으로 글자를 쓰고 위의 예시와 직접 비교하세요.")
-                     : "이름만 보고 써 보세요. 다 쓴 뒤 예시를 열어 직접 비교할 수 있어요.")
-                    .foregroundStyle(.secondary)
 
                 drawingPad
                 HStack {
@@ -717,6 +739,22 @@ struct HandwritingScreen: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
+    private var exampleGlyph: some View {
+        HebrewText(value: example.glyph)
+            .opacity(showsExample ? 1 : 0)
+            .accessibilityHidden(!showsExample)
+            .accessibilityIdentifier("\(identifier)-example")
+    }
+
+    private var exampleToggle: some View {
+        Button(showsExample ? (isVowel ? "예시 숨기기" : "알파벳 숨기기")
+                            : (isVowel ? "예시 보기" : "알파벳 보기")) {
+            showsExample.toggle()
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("\(identifier)-toggle-example")
+    }
+
     private var drawingPad: some View {
         GeometryReader { geometry in
             Canvas { context, size in
@@ -737,7 +775,7 @@ struct HandwritingScreen: View {
                     }
                 }
             }
-            .background(StudyColor.surface)
+            .background(isVowel ? StudyColor.surface : Color(uiColor: .systemBackground))
             .clipShape(.rect(cornerRadius: 12))
             .overlay {
                 RoundedRectangle(cornerRadius: 12).strokeBorder(StudyColor.ink.opacity(0.25))
@@ -756,7 +794,7 @@ struct HandwritingScreen: View {
                     }
                 })
         }
-        .frame(height: 220)
+        .frame(height: isVowel ? 220 : 320)
         .accessibilityElement()
         .accessibilityLabel("\(unit) 쓰기 공간")
         .accessibilityIdentifier("\(identifier)-pad")

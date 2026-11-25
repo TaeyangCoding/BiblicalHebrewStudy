@@ -33,7 +33,12 @@ final class StudyFlowTests: XCTestCase {
         let app = launchIsolatedApp()
         app.tabBars.buttons["문법"].tap()
         try reveal(element("chapter-1", in: app), in: app).tap()
-        XCTAssertTrue(element("alphabet-group-picker", in: app).waitForExistence(timeout: 5))
+        let grammar = try reveal(element("alphabet-grammar-disclosure", in: app), in: app)
+        let letters = try reveal(element("alphabet-reference-disclosure", in: app), in: app)
+        let finalForms = try reveal(element("start-practice", in: app), in: app)
+        XCTAssertLessThan(grammar.frame.minY, letters.frame.minY)
+        XCTAssertLessThan(letters.frame.minY, finalForms.frame.minY)
+        XCTAssertFalse(element("alphabet-group-picker", in: app).exists)
         _ = try reveal(element("alphabet-quiz-name", in: app), in: app)
         attachScreenshot(of: app, named: "알파벳 연습 첫 화면")
         _ = try reveal(element("alphabet-grammar-disclosure", in: app), in: app)
@@ -45,8 +50,19 @@ final class StudyFlowTests: XCTestCase {
         let app = launchIsolatedApp(noHebrewVoice: true)
         app.tabBars.buttons["문법"].tap()
         try reveal(element("chapter-1", in: app), in: app).tap()
+        let explanation = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "기본 자음 글자는 22개입니다")).firstMatch
+        XCTAssertFalse(explanation.exists)
+        try reveal(element("alphabet-grammar-disclosure", in: app), in: app).tap()
+        XCTAssertTrue(explanation.waitForExistence(timeout: 5))
+        try reveal(element("alphabet-grammar-disclosure", in: app), in: app).tap()
+        try reveal(element("start-practice", in: app), in: app).tap()
+        XCTAssertTrue(element("option-0", in: app).waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        let reference = try reveal(element("alphabet-reference-disclosure", in: app), in: app)
+        reference.tap()
         try reveal(element("alphabet-group-picker", in: app), in: app).tap()
         app.buttons["1–5번째 글자"].tap()
+        reference.tap()
 
         let destinations = [
             ("alphabet-quiz-name", "option-0"),
@@ -64,10 +80,33 @@ final class StudyFlowTests: XCTestCase {
             app.navigationBars.buttons.firstMatch.tap()
         }
 
-        let explanation = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "기본 자음 글자는 22개입니다")).firstMatch
-        XCTAssertFalse(explanation.exists)
-        try reveal(element("alphabet-grammar-disclosure", in: app), in: app).tap()
-        XCTAssertTrue(explanation.waitForExistence(timeout: 5))
+
+    }
+
+    @MainActor
+    func testAlphabetWritingPadAndToggle() throws {
+        let app = launchIsolatedApp()
+        app.tabBars.buttons["문법"].tap()
+        try reveal(element("chapter-1", in: app), in: app).tap()
+        try reveal(element("alphabet-writing", in: app), in: app).tap()
+        let glyph = element("alphabet-writing-example", in: app)
+        let toggle = try reveal(element("alphabet-writing-toggle-example", in: app), in: app)
+        XCTAssertEqual(toggle.label, "알파벳 숨기기")
+        XCTAssertGreaterThan(toggle.frame.minY, glyph.frame.minY)
+        let pad = try reveal(element("alphabet-writing-pad", in: app), in: app)
+        XCTAssertGreaterThan(pad.frame.height, 280)
+        XCTAssertGreaterThan(pad.frame.minY, toggle.frame.minY)
+        attachScreenshot(of: app, named: "넓어진 알파벳 쓰기 패드")
+        pad.coordinate(withNormalizedOffset: CGVector(dx: 0.30, dy: 0.30))
+            .press(forDuration: 0.05, thenDragTo: pad.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.62)))
+        let clear = element("alphabet-writing-clear", in: app)
+        XCTAssertTrue(clear.isEnabled)
+        toggle.tap()
+        XCTAssertFalse(glyph.exists)
+        XCTAssertEqual(toggle.label, "알파벳 보기")
+        XCTAssertTrue(clear.isEnabled)
+        try reveal(element("alphabet-writing-next", in: app), in: app).tap()
+        XCTAssertTrue(app.staticTexts["글자 2 / 22"].exists)
     }
 
     @MainActor
@@ -75,8 +114,11 @@ final class StudyFlowTests: XCTestCase {
         let app = launchIsolatedApp()
         app.tabBars.buttons["문법"].tap()
         try reveal(element("chapter-1", in: app), in: app).tap()
+        let reference = try reveal(element("alphabet-reference-disclosure", in: app), in: app)
+        reference.tap()
         try reveal(element("alphabet-group-picker", in: app), in: app).tap()
         app.buttons["1–5번째 글자"].tap()
+        reference.tap()
         try reveal(element("alphabet-writing", in: app), in: app).tap()
         XCTAssertTrue(app.staticTexts["글자 1 / 5"].exists)
         let toggle = element("alphabet-writing-toggle-example", in: app)
@@ -342,6 +384,11 @@ final class StudyFlowTests: XCTestCase {
                 let example = try reveal(element("example-text", in: app), in: app)
                 XCTAssertTrue(example.label.unicodeScalars.contains { (0x05D0...0x05EA).contains($0.value) })
 
+                if chapter == 1 {
+                    for _ in 0..<9 where !element("start-practice", in: app).isHittable {
+                        app.swipeDown()
+                    }
+                }
                 try reveal(element("start-practice", in: app), in: app).tap()
                 for (index, answer) in answers.enumerated() {
                     if chapter == 4 && index == 2 {
