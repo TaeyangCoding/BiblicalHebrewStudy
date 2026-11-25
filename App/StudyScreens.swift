@@ -213,7 +213,7 @@ struct ChapterScreen: View {
         DisclosureGroup {
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(lesson.concepts, id: \.self) { concept in
-                    StudyMixedText(value: concept)
+                    StudyMixedText(value: concept, highlightVowels: chapter.id == 2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -385,7 +385,7 @@ struct ChapterLearningScreen: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("예문과 형태 분석").sectionTitle()
                 ForEach(lesson.examples.indices, id: \.self) { index in
-                    ExampleCard(example: lesson.examples[index])
+                    ExampleCard(example: lesson.examples[index], highlightVowels: chapter.id == 2)
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
@@ -414,7 +414,7 @@ private struct VowelReference: View {
                     Text("한글 소리 \(vowel.sound.rawValue) · \(vowel.category.rawValue)")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                    HebrewText(value: vowel.display, compact: true)
+                    HebrewText(value: vowel.display, compact: true, highlightVowels: true)
                     if let context = vowel.context {
                         Text(context).font(.subheadline).foregroundStyle(.secondary)
                     }
@@ -426,9 +426,9 @@ private struct VowelReference: View {
             }
 
             DisclosureGroup("참고 · 카메츠와 쉐바") {
-                HebrewText(value: "יָד    חׇכְמָה")
+                HebrewText(value: "יָד    חׇכְמָה", highlightVowels: true)
                 Text("첫 모음은 ‘손’에서 아 계열, ‘지혜’에서 오 계열입니다. 일부 전자판은 작은 카메츠를 따로 표시하며, 같은 부호로 적힌 판본은 단어와 음절을 함께 봅니다.")
-                HebrewText(value: "שְׁמוֹ    מִזְמוֹר")
+                HebrewText(value: "שְׁמוֹ    מִזְמוֹר", highlightVowels: true)
                 Text("쉐바는 글자 아래 세로 두 점입니다. ‘그의 이름’의 첫 쉐바는 발음하는 쉐바로 분류하고, ‘노래’에서 자인 아래 쉐바는 묵음입니다. 하타프는 쉐바와 다른 모음 부호를 결합한 축약 모음입니다.")
                 Text("티베리아 전통의 역사적 발음은 별도의 주제입니다.")
                 if let source = URL(string: "https://drbarrick.org/wp-content/uploads/2017/01/B_B_Hebrew_Grammar_2012.pdf") {
@@ -443,6 +443,7 @@ private struct VowelReference: View {
 private struct ExampleCard: View {
     let example: Lesson.Example
     var home = false
+    var highlightVowels = false
     @State private var copied = false
 
     var body: some View {
@@ -455,13 +456,13 @@ private struct ExampleCard: View {
                 Text(example.reference).font(.subheadline.bold()).foregroundStyle(StudyColor.accent)
             }
 
-            HebrewText(value: example.hebrew)
+            HebrewText(value: example.hebrew, highlightVowels: highlightVowels)
                 .accessibilityIdentifier(home ? "verse" : "example-text")
 
             if !home {
-                StudyMixedText(value: example.meaning, relativeTo: .headline)
+                StudyMixedText(value: example.meaning, relativeTo: .headline, highlightVowels: highlightVowels)
                     .font(.headline)
-                StudyMixedText(value: example.analysis, relativeTo: .subheadline)
+                StudyMixedText(value: example.analysis, relativeTo: .subheadline, highlightVowels: highlightVowels)
                     .font(.subheadline)
             }
 
@@ -633,7 +634,7 @@ private struct RecallPracticeScreen: View {
                     Text(context).foregroundStyle(.secondary)
                 }
                 VStack(spacing: 8) {
-                    HebrewText(value: card.glyph, centered: true)
+                    HebrewText(value: card.glyph, centered: true, highlightVowels: isVowel)
                         .accessibilityIdentifier("\(identifier)-\(isVowel ? "example" : "glyph")")
                     if revealed {
                         Text(card.name).font(.title2.bold())
@@ -784,7 +785,7 @@ struct HandwritingScreen: View {
     }
 
     private var exampleGlyph: some View {
-        HebrewText(value: example.glyph)
+        HebrewText(value: example.glyph, highlightVowels: isVowel)
             .opacity(showsExample ? 1 : 0)
             .accessibilityHidden(!showsExample)
             .accessibilityIdentifier("\(identifier)-example")
@@ -915,7 +916,7 @@ struct PracticeScreen: View {
                     .foregroundStyle(StudyColor.accent)
             }
 
-            StudyMixedText(value: question.prompt, relativeTo: .title2)
+            StudyMixedText(value: question.prompt, relativeTo: .title2, highlightVowels: chapter.id == 2)
                 .sectionTitle()
             if let spokenAnswer {
                 Button(playedQuestion ? "다시 듣기" : "글자 이름 듣기", systemImage: "speaker.wave.2") {
@@ -925,7 +926,8 @@ struct PracticeScreen: View {
                 .accessibilityIdentifier("alphabet-listen-play")
             }
             if let hebrew = question.hebrew {
-                HebrewText(value: hebrew, centered: chapter.id == 1 && alphabetMode == nil)
+                HebrewText(value: hebrew, centered: chapter.id == 1 && alphabetMode == nil,
+                           highlightVowels: chapter.id == 2)
                     .studyCard(StudyColor.leaf)
                     .accessibilityIdentifier("practice-hebrew")
             }
@@ -939,7 +941,7 @@ struct PracticeScreen: View {
                             Image(systemName: selection == index ? "largecircle.fill.circle" : "circle")
                                 .foregroundStyle(StudyColor.accent)
                                 .accessibilityHidden(true)
-                            AnswerText(value: question.options[index])
+                            AnswerText(value: question.options[index], highlightVowels: chapter.id == 2)
                         }
                         .studyCard((isChecked ? index == question.correct : selection == index) ? StudyColor.leaf : StudyColor.surface)
                     }
@@ -955,8 +957,8 @@ struct PracticeScreen: View {
                     Label(correct ? "정답" : "오답", systemImage: correct ? "checkmark.circle" : "xmark.circle")
                         .font(.headline)
                         .foregroundStyle(correct ? StudyColor.accent : StudyColor.error)
-                    AnswerText(value: question.options[question.correct])
-                    StudyMixedText(value: question.explanation)
+                    AnswerText(value: question.options[question.correct], highlightVowels: chapter.id == 2)
+                    StudyMixedText(value: question.explanation, highlightVowels: chapter.id == 2)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier(vowelMode == nil ? "alphabet-feedback" : "vowel-feedback")
@@ -1000,6 +1002,7 @@ struct PracticeScreen: View {
 struct StudyMixedText: View {
     let value: String
     var relativeTo: Font.TextStyle = .body
+    var highlightVowels = false
 
     private static let hebrewCharacters = CharacterSet(charactersIn: "\u{0590}"..."\u{05FF}")
         .union(CharacterSet(charactersIn: "\u{FB1D}"..."\u{FB4F}"))
@@ -1019,7 +1022,9 @@ struct StudyMixedText: View {
     }
 
     private var styledValue: AttributedString {
-        guard let fontName = StudyTypography.hebrewFont else { return AttributedString(value) }
+        guard let fontName = StudyTypography.hebrewFont else {
+            return highlightVowels ? HebrewVowelHighlight.styled(value) : AttributedString(value)
+        }
 
         let size: CGFloat
         switch relativeTo {
@@ -1037,7 +1042,8 @@ struct StudyMixedText: View {
             guard let range = Range(match.range, in: value) else { continue }
             result += AttributedString(value[end..<range.lowerBound])
             // Isolate Hebrew direction without reversing letters or separating combining marks.
-            var hebrew = AttributedString("\u{2067}\(value[range])\u{2069}")
+            let isolated = "\u{2067}\(value[range])\u{2069}"
+            var hebrew = highlightVowels ? HebrewVowelHighlight.styled(isolated) : AttributedString(isolated)
             hebrew.font = hebrewFont
             result += hebrew
             end = range.upperBound
@@ -1050,12 +1056,14 @@ struct StudyMixedText: View {
 
 private struct AnswerText: View {
     let value: String
+    var highlightVowels = false
 
     var body: some View {
         if StudyMixedText.isStandaloneHebrew(value) {
-            HebrewText(value: value, compact: true)
+            HebrewText(value: value, compact: true, highlightVowels: highlightVowels)
         } else {
-            StudyMixedText(value: value).frame(maxWidth: .infinity, alignment: .leading)
+            StudyMixedText(value: value, highlightVowels: highlightVowels)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
@@ -1098,18 +1106,20 @@ struct ResultsScreen: View {
                           systemImage: wasCorrect ? "checkmark.circle.fill" : "xmark.circle.fill")
                         .font(.subheadline.bold())
                         .foregroundStyle(wasCorrect ? StudyColor.accent : StudyColor.error)
-                    StudyMixedText(value: "\(index + 1). \(question.prompt)", relativeTo: .headline)
+                    StudyMixedText(value: "\(index + 1). \(question.prompt)", relativeTo: .headline,
+                                   highlightVowels: chapter.id == 2)
                         .font(.headline)
                     if let hebrew = question.hebrew {
-                        HebrewText(value: hebrew, compact: true)
+                        HebrewText(value: hebrew, compact: true, highlightVowels: chapter.id == 2)
                     }
                     Text("선택한 답").font(.caption).foregroundStyle(.secondary)
-                    AnswerText(value: question.options[selection])
+                    AnswerText(value: question.options[selection], highlightVowels: chapter.id == 2)
                     if !wasCorrect {
                         Text("정답").font(.caption).foregroundStyle(.secondary)
-                        AnswerText(value: question.options[question.correct])
+                        AnswerText(value: question.options[question.correct], highlightVowels: chapter.id == 2)
                     }
-                    StudyMixedText(value: question.explanation, relativeTo: .subheadline)
+                    StudyMixedText(value: question.explanation, relativeTo: .subheadline,
+                                   highlightVowels: chapter.id == 2)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

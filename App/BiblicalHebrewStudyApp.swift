@@ -271,17 +271,62 @@ struct HebrewText: View {
     let value: String
     var compact = false
     var centered = false
+    var highlightVowels = false
     @ScaledMetric(relativeTo: .title) private var size = 37.0
 
     var body: some View {
         let pointSize = centered ? size * 1.5 : compact ? size * 0.7 : size
-        Text(value)
+        let text = highlightVowels ? Text(HebrewVowelHighlight.styled(value)).accessibilityLabel(Text(value)) : Text(value)
+        text
             .font(StudyTypography.hebrewFont.map { .custom($0, fixedSize: pointSize) } ?? .system(size: pointSize))
             .lineSpacing(7)
             .padding(.vertical, 3)
             .multilineTextAlignment(centered ? .center : .leading)
             .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
             .environment(\.layoutDirection, .rightToLeft)
+    }
+}
+
+enum HebrewVowelHighlight {
+    // In chapter 2 these standalone forms and words explicitly teach shureq.
+    // A middle dot on vav may also be dagesh elsewhere.
+    private static let shureqExamples: Set<String> = ["וּ", "אוּ", "סוּר"]
+
+    static func styled(_ value: String) -> AttributedString {
+        let scalars = Array(value.unicodeScalars)
+        var display = String.UnicodeScalarView()
+        var coloredOffsets: [Int] = []
+        var displayOffset = 0
+        for (offset, scalar) in scalars.enumerated() {
+            let shureq = scalar.value == 0x05BC && isShureq(in: scalars, at: offset)
+            let holamOnVav = scalar.value == 0x05B9 && offset > 0 && scalars[offset - 1].value == 0x05D5
+            if shureq || holamOnVav {
+                // Ezra SIL precomposes these two vav glyphs. Keep the dot separate in the
+                // display string so it can carry its own color while staying attached.
+                display.append("\u{200C}")
+                displayOffset += 1
+            }
+            if shureq || (0x05B0...0x05BB).contains(scalar.value) || scalar.value == 0x05C7 {
+                coloredOffsets.append(displayOffset)
+            }
+            display.append(scalar)
+            displayOffset += 1
+        }
+
+        var text = AttributedString(String(display))
+        let indices = Array(text.unicodeScalars.indices) + [text.endIndex]
+        for offset in coloredOffsets {
+            text[indices[offset]..<indices[offset + 1]].foregroundColor = StudyColor.error
+        }
+        return text
+    }
+
+    private static func isShureq(in scalars: [Unicode.Scalar], at offset: Int) -> Bool {
+        guard offset > 0, scalars[offset - 1].value == 0x05D5 else { return false }
+        let start = scalars[..<offset].lastIndex { !(0x0590...0x05F2).contains($0.value) }
+        let end = scalars[(offset + 1)...].firstIndex { !(0x0590...0x05F2).contains($0.value) }
+        let word = scalars[(start.map { $0 + 1 } ?? 0)..<(end ?? scalars.count)]
+        return shureqExamples.contains(String(String.UnicodeScalarView(word)))
     }
 }
 
