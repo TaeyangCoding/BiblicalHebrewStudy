@@ -165,7 +165,7 @@ struct StudyView: View {
         case .vowelRecall:
             VowelRecallScreen()
         case .vowelWriting:
-            HandwritingScreen(items: HebrewVowel.all.map { .init(name: $0.name, glyph: $0.example) }, isVowel: true)
+            HandwritingScreen(items: HebrewVowel.all.map { .init(name: $0.name, glyph: $0.example, vowelOffset: $0.exampleVowelOffset) }, isVowel: true)
         case .results(let attempt):
             if let chapter = chapter(attempt.chapter) {
                 ResultsScreen(chapter: chapter, attempt: attempt, retry: {
@@ -272,11 +272,14 @@ struct HebrewText: View {
     var compact = false
     var centered = false
     var highlightVowels = false
+    var vowelOffset: Int?
     @ScaledMetric(relativeTo: .title) private var size = 37.0
 
     var body: some View {
         let pointSize = centered ? size * 1.5 : compact ? size * 0.7 : size
-        let text = highlightVowels ? Text(HebrewVowelHighlight.styled(value)).accessibilityLabel(Text(value)) : Text(value)
+        let text = (highlightVowels || vowelOffset != nil)
+            ? Text(HebrewVowelHighlight.styled(value, vowelOffset: vowelOffset)).accessibilityLabel(Text(value))
+            : Text(value)
         text
             .font(StudyTypography.hebrewFont.map { .custom($0, fixedSize: pointSize) } ?? .system(size: pointSize))
             .lineSpacing(7)
@@ -292,21 +295,22 @@ enum HebrewVowelHighlight {
     // A middle dot on vav may also be dagesh elsewhere.
     private static let shureqExamples: Set<String> = ["וּ", "אוּ", "סוּר"]
 
-    static func styled(_ value: String) -> AttributedString {
+    static func styled(_ value: String, vowelOffset: Int? = nil) -> AttributedString {
         let scalars = Array(value.unicodeScalars)
         var display = String.UnicodeScalarView()
         var coloredOffsets: [Int] = []
         var displayOffset = 0
         for (offset, scalar) in scalars.enumerated() {
+            let shouldHighlight = vowelOffset.map { $0 == offset } ?? true
             let shureq = scalar.value == 0x05BC && isShureq(in: scalars, at: offset)
             let holamOnVav = scalar.value == 0x05B9 && offset > 0 && scalars[offset - 1].value == 0x05D5
-            if shureq || holamOnVav {
+            if shouldHighlight && (shureq || holamOnVav) {
                 // Ezra SIL precomposes these two vav glyphs. Keep the dot separate in the
                 // display string so it can carry its own color while staying attached.
                 display.append("\u{200C}")
                 displayOffset += 1
             }
-            if shureq || (0x05B0...0x05BB).contains(scalar.value) || scalar.value == 0x05C7 {
+            if shouldHighlight && (shureq || (0x05B0...0x05BB).contains(scalar.value) || scalar.value == 0x05C7) {
                 coloredOffsets.append(displayOffset)
             }
             display.append(scalar)

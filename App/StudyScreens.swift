@@ -402,7 +402,8 @@ struct ChapterLearningScreen: View {
                         .foregroundStyle(.secondary)
                 }
                 ForEach(lesson.examples.indices, id: \.self) { index in
-                    ExampleCard(example: lesson.examples[index], highlightVowels: chapter.id == 2)
+                    ExampleCard(example: lesson.examples[index], highlightVowels: chapter.id == 2,
+                                allowsCopy: chapter.id != 2)
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
@@ -454,9 +455,12 @@ private struct VowelReference: View {
 
             DisclosureGroup("카메츠와 카메츠-하투프") {
                 VStack(alignment: .leading, spacing: 8) {
-                    HebrewText(value: "יָד    חׇכְמָה", highlightVowels: true)
-                    StudyMixedText(value: "יָד의 첫 모음은 카메츠(아)입니다. חׇכְמָה의 첫 음절은 닫혀 있고 강세가 없어 첫 모음을 카메츠-하투프(오)로 읽습니다. 교재에서는 두 모음 부호의 모양이 같고, 이 화면에서는 카메츠-하투프에 전용 부호를 사용합니다.",
-                                   highlightVowels: true)
+                    Text("카메츠와 카메츠-하투프는 같은 모양으로 적히는 경우가 많습니다. 먼저 음절의 끝과 강세를 확인하세요. 닫힌 음절은 자음으로 끝나고, 강세는 소리 내어 읽을 때 힘을 주는 자리입니다.")
+                    Text("일반적으로 닫힌 음절에 강세가 없으면 카메츠-하투프(오)로 읽습니다. 열린 음절이나 강세가 있는 닫힌 음절에서는 카메츠(아)로 읽습니다.")
+                    HebrewText(value: "חׇכְמָה", vowelOffset: 1)
+                    StudyMixedText(value: "앞 음절 חׇכְ(호크)는 자음으로 끝나고 강세가 없어 첫 모음이 카메츠-하투프입니다.")
+                    StudyMixedText(value: "뒤 음절 מָה(마)는 강세를 받고 모음으로 끝나므로 카메츠로 읽습니다.")
+                    StudyMixedText(value: "יָד(야드)는 자음으로 끝나지만 한 음절 전체에 강세가 있어 카메츠로 읽습니다.")
                     StudyMixedText(value: "하테프-카메츠 אֳ는 쉐바와 카메츠가 결합한 별도의 축약 모음입니다.",
                                    highlightVowels: true)
                 }
@@ -555,6 +559,7 @@ private struct ExampleCard: View {
     let example: Lesson.Example
     var home = false
     var highlightVowels = false
+    var allowsCopy = true
     @State private var copied = false
 
     var body: some View {
@@ -580,16 +585,18 @@ private struct ExampleCard: View {
                     .font(.subheadline)
             }
 
-            Button {
-                UIPasteboard.general.string = example.hebrew
-                copied = true
-                AccessibilityNotification.Announcement("히브리어를 복사했습니다").post()
-            } label: {
-                Label(copied ? "복사됨" : "히브리어 복사", systemImage: copied ? "checkmark" : "doc.on.doc")
-                    .padding(.vertical, 5)
+            if allowsCopy {
+                Button {
+                    UIPasteboard.general.string = example.hebrew
+                    copied = true
+                    AccessibilityNotification.Announcement("히브리어를 복사했습니다").post()
+                } label: {
+                    Label(copied ? "복사됨" : "히브리어 복사", systemImage: copied ? "checkmark" : "doc.on.doc")
+                        .padding(.vertical, 5)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier(home ? "copy-home" : "copy-example")
             }
-            .buttonStyle(.bordered)
-            .accessibilityIdentifier(home ? "copy-home" : "copy-example")
         }
         .studyCard(StudyColor.leaf)
     }
@@ -643,7 +650,8 @@ struct VowelRecallScreen: View {
             cards: HebrewVowel.all.map {
                 RecallCard(glyph: $0.display, name: $0.name, context: $0.context,
                            sound: "\($0.pronunciation) · \($0.sound.rawValue)",
-                           details: [$0.category.rawValue])
+                           details: [$0.category.rawValue], vowelOffset: $0.displayVowelOffset,
+                           explanation: $0.recallExplanation)
             },
             isVowel: true
         )
@@ -710,6 +718,8 @@ private struct RecallCard {
     var sound: String?
     let details: [String]
     var spelling: String?
+    var vowelOffset: Int?
+    var explanation: String?
 }
 
 private struct RecallPracticeScreen: View {
@@ -750,7 +760,7 @@ private struct RecallPracticeScreen: View {
                     Text(context).foregroundStyle(.secondary)
                 }
                 VStack(spacing: 8) {
-                    HebrewText(value: card.glyph, centered: true, highlightVowels: isVowel)
+                    HebrewText(value: card.glyph, centered: true, vowelOffset: card.vowelOffset)
                         .accessibilityIdentifier("\(identifier)-\(isVowel ? "example" : "glyph")")
                     if revealed {
                         Text(card.name).font(.title2.bold())
@@ -760,6 +770,12 @@ private struct RecallPracticeScreen: View {
                         }
                         ForEach(card.details, id: \.self) { detail in
                             Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        if let explanation = card.explanation {
+                            StudyMixedText(value: explanation, relativeTo: .subheadline)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
                         }
                         if let spelling = card.spelling {
                             HebrewText(value: spelling, compact: true)
@@ -806,6 +822,7 @@ struct HandwritingScreen: View {
     struct Prompt {
         let name: String
         let glyph: String
+        var vowelOffset: Int?
     }
 
     let items: [Prompt]
@@ -904,7 +921,7 @@ struct HandwritingScreen: View {
     }
 
     private var exampleGlyph: some View {
-        HebrewText(value: example.glyph, highlightVowels: isVowel)
+        HebrewText(value: example.glyph, vowelOffset: example.vowelOffset)
             .opacity(showsExample ? 1 : 0)
             .accessibilityHidden(!showsExample)
             .accessibilityIdentifier("\(identifier)-example")
@@ -1035,7 +1052,7 @@ struct PracticeScreen: View {
                     .foregroundStyle(StudyColor.accent)
             }
 
-            StudyMixedText(value: question.prompt, relativeTo: .title2, highlightVowels: chapter.id == 2)
+            StudyMixedText(value: question.prompt, relativeTo: .title2)
                 .sectionTitle()
             if let spokenAnswer {
                 Button(playedQuestion ? "다시 듣기" : "글자 이름 듣기", systemImage: "speaker.wave.2") {
@@ -1046,7 +1063,7 @@ struct PracticeScreen: View {
             }
             if let hebrew = question.hebrew {
                 HebrewText(value: hebrew, centered: chapter.id == 1 && alphabetMode == nil,
-                           highlightVowels: chapter.id == 2)
+                           vowelOffset: question.vowelOffset)
                     .studyCard(StudyColor.leaf)
                     .accessibilityIdentifier("practice-hebrew")
             }
@@ -1060,7 +1077,7 @@ struct PracticeScreen: View {
                             Image(systemName: selection == index ? "largecircle.fill.circle" : "circle")
                                 .foregroundStyle(StudyColor.accent)
                                 .accessibilityHidden(true)
-                            AnswerText(value: question.options[index], highlightVowels: chapter.id == 2)
+                            AnswerText(value: question.options[index])
                         }
                         .studyCard((isChecked ? index == question.correct : selection == index) ? StudyColor.leaf : StudyColor.surface)
                     }
@@ -1076,8 +1093,8 @@ struct PracticeScreen: View {
                     Label(correct ? "정답" : "오답", systemImage: correct ? "checkmark.circle" : "xmark.circle")
                         .font(.headline)
                         .foregroundStyle(correct ? StudyColor.accent : StudyColor.error)
-                    AnswerText(value: question.options[question.correct], highlightVowels: chapter.id == 2)
-                    StudyMixedText(value: question.explanation, highlightVowels: chapter.id == 2)
+                    AnswerText(value: question.options[question.correct])
+                    StudyMixedText(value: question.explanation)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier(vowelMode == nil ? "alphabet-feedback" : "vowel-feedback")
@@ -1175,13 +1192,12 @@ struct StudyMixedText: View {
 
 private struct AnswerText: View {
     let value: String
-    var highlightVowels = false
 
     var body: some View {
         if StudyMixedText.isStandaloneHebrew(value) {
-            HebrewText(value: value, compact: true, highlightVowels: highlightVowels)
+            HebrewText(value: value, compact: true)
         } else {
-            StudyMixedText(value: value, highlightVowels: highlightVowels)
+            StudyMixedText(value: value)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -1225,20 +1241,20 @@ struct ResultsScreen: View {
                           systemImage: wasCorrect ? "checkmark.circle.fill" : "xmark.circle.fill")
                         .font(.subheadline.bold())
                         .foregroundStyle(wasCorrect ? StudyColor.accent : StudyColor.error)
-                    StudyMixedText(value: "\(index + 1). \(question.prompt)", relativeTo: .headline,
-                                   highlightVowels: chapter.id == 2)
+                    StudyMixedText(value: "\(index + 1). \(question.prompt)", relativeTo: .headline)
                         .font(.headline)
                     if let hebrew = question.hebrew {
-                        HebrewText(value: hebrew, compact: true, highlightVowels: chapter.id == 2)
+                        let vowelOffset = chapter.id == 2
+                            ? Lesson.chapterTwoVowelOffset(prompt: question.prompt, hebrew: hebrew) : nil
+                        HebrewText(value: hebrew, compact: true, vowelOffset: vowelOffset)
                     }
                     Text("선택한 답").font(.caption).foregroundStyle(.secondary)
-                    AnswerText(value: question.options[selection], highlightVowels: chapter.id == 2)
+                    AnswerText(value: question.options[selection])
                     if !wasCorrect {
                         Text("정답").font(.caption).foregroundStyle(.secondary)
-                        AnswerText(value: question.options[question.correct], highlightVowels: chapter.id == 2)
+                        AnswerText(value: question.options[question.correct])
                     }
-                    StudyMixedText(value: question.explanation, relativeTo: .subheadline,
-                                   highlightVowels: chapter.id == 2)
+                    StudyMixedText(value: question.explanation, relativeTo: .subheadline)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

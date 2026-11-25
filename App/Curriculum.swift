@@ -115,19 +115,41 @@ struct Lesson {
         )
     }
 
+    // Recover display metadata from the authored question or its practice form.
+    // Saved attempts keep their original text and answer choices.
+    static func chapterTwoVowelOffset(prompt: String, hebrew: String?) -> Int? {
+        guard let hebrew else { return nil }
+        if let vowel = HebrewVowel.all.first(where: { $0.display == hebrew }) {
+            return vowel.displayVowelOffset
+        }
+        if let question = content[2]?.questions.first(where: { $0.prompt == prompt && $0.hebrew == hebrew }) {
+            return question.vowelOffset
+        }
+        switch (prompt, hebrew) {
+        case ("이 단어에서 o 계열 모음을 나타내는 표기는 무엇인가요?", "אוֹר"): return 2
+        case ("자음 아래의 점 하나는 어떤 모음인가요?", "בִ"): return 1
+        case ("슈렉은 어느 쪽에 있나요?", "וֹ וּ"): return 4
+        default: return nil
+        }
+    }
+
     struct Question {
         let prompt: String
         let hebrew: String?
         let options: [String]
         let correct: Int
         let explanation: String
+        // Zero-based Unicode scalar offset in hebrew, in logical reading order.
+        let vowelOffset: Int?
 
-        init(_ prompt: String, _ hebrew: String? = nil, _ options: [String], correct: Int, _ explanation: String) {
+        init(_ prompt: String, _ hebrew: String? = nil, _ options: [String], correct: Int, _ explanation: String,
+             vowelOffset: Int? = nil) {
             self.prompt = prompt
             self.hebrew = hebrew
             self.options = options
             self.correct = correct
             self.explanation = explanation
+            self.vowelOffset = vowelOffset
         }
     }
 }
@@ -277,6 +299,8 @@ struct HebrewVowel: Identifiable {
     let category: Category
     let pronunciation: String
     let usesVowelLetter: Bool
+    let exampleVowelOffset: Int
+    let recallExplanation: String?
     let explanation: String
     let word: String?
     let context: String?
@@ -284,19 +308,23 @@ struct HebrewVowel: Identifiable {
 
     private init(_ name: String, _ example: String, _ sound: Sound, _ category: Category, _ explanation: String,
                  word: String? = nil, context: String? = nil,
-                 pronunciation: String? = nil, usesVowelLetter: Bool = false) {
+                 pronunciation: String? = nil, usesVowelLetter: Bool = false,
+                 exampleVowelOffset: Int = 1, recallExplanation: String? = nil) {
         self.name = name
         self.example = example
         self.sound = sound
         self.category = category
         self.pronunciation = pronunciation ?? sound.korean
         self.usesVowelLetter = usesVowelLetter
+        self.exampleVowelOffset = exampleVowelOffset
+        self.recallExplanation = recallExplanation
         self.explanation = explanation
         self.word = word
         self.context = context
     }
 
     var display: String { word ?? example }
+    var displayVowelOffset: Int { word == nil ? exampleVowelOffset : 1 }
     var answer: String { "\(name) · \(sound.rawValue) 계열 · \(pronunciation) · \(category.rawValue). \(explanation)" }
 
     // Keep the practice order while the reference screen groups the forms by type.
@@ -309,12 +337,13 @@ struct HebrewVowel: Identifiable {
         .init("히렉", "אִ", .i, .short, "입문 분류표에서 아래 점 한 개로 적는 기본 히렉을 이렇게 익힙니다."),
         .init("히렉-요드", "אִי", .i, .long, "아래 점과 요드가 함께 이 계열 소리를 표시합니다.", usesVowelLetter: true),
         .init("홀렘", "אֹ", .o, .long, "글자 위의 점이 오 계열 모음입니다."),
-        .init("홀렘-바브", "אוֹ", .o, .long, "이 표기에서는 바브 위의 점이 오 계열을 나타냅니다.", usesVowelLetter: true),
+        .init("홀렘-바브", "אוֹ", .o, .long, "이 표기에서는 바브 위의 점이 오 계열을 나타냅니다.", usesVowelLetter: true, exampleVowelOffset: 2),
         .init("카메츠-하투프", "אׇ", .o, .short, "‘지혜’의 첫 음절에서 오 계열입니다. 카메츠와 같은 부호로 적는 판본에서는 음절과 강세를 함께 봅니다.",
-              word: "חׇכְמָה", context: "‘지혜’를 뜻하는 이 단어의 첫 모음을 보세요."),
+              word: "חׇכְמָה", context: "‘지혜’를 뜻하는 이 단어의 첫 모음을 보세요.",
+              recallExplanation: "첫 음절 חׇכְ(호크)는 자음으로 끝나고 강세가 없어서, 첫 모음을 ‘아’가 아니라 ‘오’로 읽어요."),
         .init("키부츠", "אֻ", .u, .short, "글자 아래 점 세 개가 비스듬히 놓입니다."),
-        .init("슈렉", "אוּ", .u, .long, "이 표기에서는 바브 가운데 점이 우 계열 모음을 나타냅니다.", usesVowelLetter: true),
-        .init("하테프-파타흐", "אֲ", .a, .reduced, "a 계열의 축약 모음으로, 이 교재에서는 짧은 어에 가깝게 읽습니다.", pronunciation: "어"),
+        .init("슈렉", "אוּ", .u, .long, "이 표기에서는 바브 가운데 점이 우 계열 모음을 나타냅니다.", usesVowelLetter: true, exampleVowelOffset: 2),
+        .init("하테프-파타흐", "אֲ", .a, .reduced, "a 계열의 축약 모음입니다. 한글로는 짧은 ‘어’에 가깝습니다.", pronunciation: "어"),
         .init("하테프-세골", "אֱ", .e, .reduced, "쉐바와 세골이 나란히 붙어 에 계열을 나타냅니다."),
         .init("하테프-카메츠", "אֳ", .o, .reduced, "쉐바와 카메츠가 나란히 붙은 오 계열 축약 모음입니다.")
     ]
@@ -359,7 +388,8 @@ enum VowelQuizMode: String, Codable, Hashable, CaseIterable {
             let correct = Int.random(in: 0...options.count)
             options.insert(answer, at: correct)
             let questionPrompt = vowel.context.map { "\(prompt) \($0)" } ?? prompt
-            return Lesson.Question(questionPrompt, vowel.display, options, correct: correct, vowel.answer)
+            return Lesson.Question(questionPrompt, vowel.display, options, correct: correct, vowel.answer,
+                                   vowelOffset: vowel.displayVowelOffset)
         }
     }
 }
@@ -397,8 +427,10 @@ struct Attempt: Codable, Hashable, Identifiable {
             guard answer != question.correct else { return nil }
             let order = question.options.indices.shuffled()
             guard let correct = order.firstIndex(of: question.correct) else { return nil }
+            let vowelOffset = chapter == 2
+                ? Lesson.chapterTwoVowelOffset(prompt: question.prompt, hebrew: question.hebrew) : nil
             return Lesson.Question(question.prompt, question.hebrew, order.map { question.options[$0] },
-                                   correct: correct, question.explanation)
+                                   correct: correct, question.explanation, vowelOffset: vowelOffset)
         }
     }
 
