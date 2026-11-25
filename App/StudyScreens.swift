@@ -165,14 +165,10 @@ struct ChapterScreen: View {
                 Text(chapter.title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
             }
 
-            if let lesson = chapter.lesson {
+            if chapter.lesson != nil {
                 VStack(alignment: .leading, spacing: 10) {
-                    if chapter.id == 2 {
-                        StudyRouteCard("문법 설명", description: "모음표와 부호 읽는 법 보기",
-                                       icon: "book", route: .chapterLearning(chapter.id), id: "chapter-learning")
-                    } else {
-                        grammarCard(lesson)
-                    }
+                    StudyRouteCard("문법 설명", description: "핵심 규칙과 예시 보기",
+                                   icon: "book", route: .chapterGrammar(chapter.id), id: "chapter-grammar")
                     if isAlphabet {
                         AlphabetLesson()
                     } else {
@@ -214,29 +210,6 @@ struct ChapterScreen: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func grammarCard(_ lesson: Lesson) -> some View {
-        DisclosureGroup {
-            VStack(alignment: .leading, spacing: 12) {
-                ForEach(lesson.concepts, id: \.self) { concept in
-                    StudyMixedText(value: concept)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(.top, 10)
-        } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("문법 설명").font(.headline)
-                if isAlphabet {
-                    Text("읽는 방향과 알파벳 학습의 기초를 살펴보세요.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
-        .tint(StudyColor.accent)
-        .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
-        .accessibilityIdentifier(isAlphabet ? "alphabet-grammar-disclosure" : "chapter-grammar-disclosure")
-    }
 }
 
 private struct AlphabetLesson: View {
@@ -382,46 +355,126 @@ private struct VowelLesson: View {
     }
 }
 
+struct ChapterGrammarScreen: View {
+    let chapter: Chapter
+    let lesson: Lesson
+
+    var body: some View {
+        StudyScroll(background: Color(uiColor: .systemGroupedBackground)) {
+            Text(chapter.title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("grammar-detail-title")
+
+            if chapter.id == 2 {
+                vowelIntroduction
+                VowelReference()
+                LessonExamples(examples: lesson.examples, showsPronunciation: true)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("핵심 정리").sectionTitle()
+                    Text("자음에 붙은 부호를 찾아 소리와 연결하세요. 홀렘과 슈렉은 바브에 찍힌 위치를 보고, 카메츠와 카메츠-하투프는 음절과 강세를 확인하세요.")
+                }
+                .studyCard(StudyColor.leaf)
+            } else if let guide = GrammarGuide.byChapter[chapter.id] {
+                Text(guide.intro).font(.body)
+                ForEach(guide.sections, id: \.title) { section in
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(section.title).sectionTitle()
+                        StudyMixedText(value: section.body)
+                        ForEach(section.examples, id: \.hebrew) { example in
+                            VStack(alignment: .leading, spacing: 4) {
+                                HebrewText(value: example.hebrew)
+                                if let reading = example.reading {
+                                    Text(reading).font(.headline)
+                                }
+                                Text(example.meaning).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("핵심 정리").sectionTitle()
+                    StudyMixedText(value: guide.summary)
+                }
+                .studyCard(StudyColor.leaf)
+
+                if guide.pages.isEmpty {
+                    if let handout = URL(string: "https://hebrew.billmounce.com/BasicsBiblicalHebrew-12.pdf") {
+                        Link("Pratico·Van Pelt · 동사 입문 자료", destination: handout)
+                            .font(.footnote)
+                    }
+                } else if let book = URL(string: "https://product.kyobobook.co.kr/detail/S000221581714") {
+                    Link("『베이직 히브리어 문법』 \(guide.pages)", destination: book)
+                        .font(.footnote)
+                }
+            }
+
+            LessonSources(showsVerseNote: chapter.id == 2)
+        }
+        .navigationTitle("문법 설명")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var vowelIntroduction: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("왜 모음 부호를 배울까요?").sectionTitle()
+            Text("옛 히브리어 글에서는 주로 자음만 적었습니다. 모음 소리는 있었고, 읽는 사람은 전해 내려온 발음과 문맥을 바탕으로 모음을 채워 읽었습니다. 후대에는 발음을 더 정확히 전하려고 자음의 위나 아래, 글자 안쪽에 부호를 붙였습니다. 이 부호를 익히면 같은 자음도 어떤 모음과 함께 읽는지 알 수 있습니다.")
+            ForEach(lesson.concepts, id: \.self) { concept in
+                StudyMixedText(value: concept, highlightVowels: true)
+            }
+        }
+        .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+    }
+}
+
 struct ChapterLearningScreen: View {
     let chapter: Chapter
     let lesson: Lesson
 
     var body: some View {
         StudyScroll(background: Color(uiColor: .systemGroupedBackground)) {
-            if chapter.id == 2 {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("왜 모음 부호를 배울까요?").sectionTitle()
-                    Text("옛 히브리어 글에서는 주로 자음만 적었습니다. 모음 소리는 있었고, 읽는 사람은 전해 내려온 발음과 문맥을 바탕으로 모음을 채워 읽었습니다. 후대에는 발음을 더 정확히 전하려고 자음의 위나 아래, 글자 안쪽에 부호를 붙였습니다. 이 부호를 익히면 같은 자음도 어떤 모음과 함께 읽는지 알 수 있습니다.")
-                    ForEach(lesson.concepts, id: \.self) { concept in
-                        StudyMixedText(value: concept, highlightVowels: true)
-                    }
-                }
-                .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
-                VowelReference()
+            LessonExamples(examples: lesson.examples, showsPronunciation: false)
+            LessonSources(showsVerseNote: true)
+        }
+        .navigationTitle("\(chapter.id)장 학습")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct LessonExamples: View {
+    let examples: [Lesson.Example]
+    let showsPronunciation: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(showsPronunciation ? "발음 연습" : "예문과 형태 분석").sectionTitle()
+            if showsPronunciation {
+                Text("한글 표기를 참고해 소리 내어 읽어 보세요.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
-            VStack(alignment: .leading, spacing: 12) {
-                Text(chapter.id == 2 ? "발음 연습" : "예문과 형태 분석").sectionTitle()
-                if chapter.id == 2 {
-                    Text("한글 표기를 참고해 소리 내어 읽어 보세요.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                ForEach(lesson.examples.indices, id: \.self) { index in
-                    ExampleCard(example: lesson.examples[index], highlightVowels: chapter.id == 2,
-                                allowsCopy: chapter.id != 2)
-                }
+            ForEach(examples.indices, id: \.self) { index in
+                ExampleCard(example: examples[index], highlightVowels: showsPronunciation,
+                            allowsCopy: !showsPronunciation)
             }
-            VStack(alignment: .leading, spacing: 8) {
-                NavigationLink("학습 자료와 출처", value: StudyRoute.support)
-                    .font(.headline)
-                    .accessibilityIdentifier("study-chapter-sources")
+        }
+    }
+}
+
+private struct LessonSources: View {
+    let showsVerseNote: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            NavigationLink("학습 자료와 출처", value: StudyRoute.support)
+                .font(.headline)
+                .accessibilityIdentifier("study-chapter-sources")
+            if showsVerseNote {
                 Text("성경 예문은 웨스트민스터 레닌그라드 사본을 바탕으로 낭송 부호를 생략했습니다. 한국어 해석과 풀이는 학습용입니다.")
                     .foregroundStyle(.secondary)
             }
-            .font(.footnote)
         }
-        .navigationTitle(chapter.id == 2 ? "문법 설명" : "\(chapter.id)장 학습")
-        .navigationBarTitleDisplayMode(.inline)
+        .font(.footnote)
     }
 }
 

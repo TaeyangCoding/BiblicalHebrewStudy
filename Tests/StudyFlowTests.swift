@@ -33,7 +33,7 @@ final class StudyFlowTests: XCTestCase {
         let app = launchIsolatedApp()
         app.tabBars.buttons["문법"].tap()
         try reveal(element("chapter-1", in: app), in: app).tap()
-        let grammar = try reveal(element("alphabet-grammar-disclosure", in: app), in: app)
+        let grammar = try reveal(element("chapter-grammar", in: app), in: app)
         let letters = try reveal(element("alphabet-learning-link", in: app), in: app)
         let finalForms = try reveal(element("start-practice", in: app), in: app)
         XCTAssertLessThan(grammar.frame.minY, letters.frame.minY)
@@ -41,8 +41,8 @@ final class StudyFlowTests: XCTestCase {
         XCTAssertFalse(element("alphabet-group-picker", in: app).exists)
         _ = try reveal(element("alphabet-quiz-name", in: app), in: app)
         attachScreenshot(of: app, named: "알파벳 연습 첫 화면")
-        _ = try reveal(element("alphabet-grammar-disclosure", in: app), in: app)
-        attachScreenshot(of: app, named: "알파벳 자료 카드")
+        try reveal(element("chapter-grammar", in: app), in: app).tap()
+        attachScreenshot(of: app, named: "알파벳 문법 설명")
     }
 
     @MainActor
@@ -55,8 +55,9 @@ final class StudyFlowTests: XCTestCase {
         XCTAssertFalse(element("copy-example", in: app).exists)
         app.navigationBars.buttons.firstMatch.tap()
         try reveal(element("chapter-2", in: app), in: app).tap()
-        try reveal(element("chapter-learning", in: app), in: app).tap()
-        _ = try reveal(element("copy-example", in: app), in: app)
+        try reveal(element("chapter-grammar", in: app), in: app).tap()
+        _ = try reveal(element("example-text", in: app), in: app)
+        XCTAssertFalse(element("copy-example", in: app).exists)
     }
 
     @MainActor
@@ -92,11 +93,11 @@ final class StudyFlowTests: XCTestCase {
         let app = launchIsolatedApp(noHebrewVoice: true)
         app.tabBars.buttons["문법"].tap()
         try reveal(element("chapter-1", in: app), in: app).tap()
-        let explanation = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "히브리어의 기본 알파벳은 22개입니다")).firstMatch
+        let explanation = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "히브리어의 기본 알파벳은 22개입니다")).firstMatch
         XCTAssertFalse(explanation.exists)
-        try reveal(element("alphabet-grammar-disclosure", in: app), in: app).tap()
+        try reveal(element("chapter-grammar", in: app), in: app).tap()
         XCTAssertTrue(explanation.waitForExistence(timeout: 5))
-        try reveal(element("alphabet-grammar-disclosure", in: app), in: app).tap()
+        app.navigationBars.buttons.firstMatch.tap()
         try reveal(element("start-practice", in: app), in: app).tap()
         XCTAssertTrue(element("option-0", in: app).waitForExistence(timeout: 5))
         app.navigationBars.buttons.firstMatch.tap()
@@ -168,11 +169,41 @@ final class StudyFlowTests: XCTestCase {
     }
 
     @MainActor
+    func testGrammarDetailNavigationAcrossChapters() throws {
+        let app = launchIsolatedApp()
+        app.tabBars.buttons["문법"].tap()
+        let examples = [
+            (1, "히브리어 알파벳", "오른쪽부터 읽기"),
+            (2, "모음 부호 읽기", "모음표 요약"),
+            (5, "정관사와 연결하는 바브", "핵심 정리"),
+            (12, "동사의 어근과 어간", "핵심 정리"),
+        ]
+
+        for (id, title, section) in examples {
+            try reveal(element("chapter-\(id)", in: app), in: app).tap()
+            XCTAssertFalse(app.staticTexts[section].exists)
+            try reveal(element("chapter-grammar", in: app), in: app).tap()
+            XCTAssertTrue(app.navigationBars["문법 설명"].waitForExistence(timeout: 5))
+            XCTAssertEqual(element("grammar-detail-title", in: app).label, title)
+            XCTAssertTrue(app.staticTexts[section].exists)
+            XCTAssertFalse(element("copy-example", in: app).exists)
+            if id == 5 { attachScreenshot(of: app, named: "5장 문법 설명") }
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(element("chapter-grammar", in: app).exists)
+            app.navigationBars.buttons.firstMatch.tap()
+        }
+
+        try reveal(element("chapter-13", in: app), in: app).tap()
+        XCTAssertTrue(element("unavailable-title", in: app).exists)
+        XCTAssertFalse(element("chapter-grammar", in: app).exists)
+    }
+
+    @MainActor
     func testVowelGrammarScreenShowsReferenceTables() throws {
         let app = launchIsolatedApp()
         app.tabBars.buttons["문법"].tap()
         try reveal(element("chapter-2", in: app), in: app).tap()
-        let grammar = try reveal(element("chapter-learning", in: app), in: app)
+        let grammar = try reveal(element("chapter-grammar", in: app), in: app)
         XCTAssertTrue(grammar.label.contains("문법 설명"))
         XCTAssertFalse(element("chapter-grammar-disclosure", in: app).exists)
         XCTAssertFalse(app.buttons["모음 학습"].exists)
@@ -609,7 +640,7 @@ final class StudyFlowTests: XCTestCase {
             try XCTContext.runActivity(named: "\(chapter)장 예문과 문제 풀이") { _ in
                 try reveal(element("chapter-\(chapter)", in: app), in: app).tap()
                 if chapter == 5 {
-                    XCTAssertTrue(app.staticTexts["문법 설명"].waitForExistence(timeout: 5))
+                    XCTAssertTrue(element("chapter-grammar", in: app).waitForExistence(timeout: 5))
                     attachScreenshot(of: app, named: "문법 설명 · 혼합 글꼴")
                 }
                 if chapter != 1 {
