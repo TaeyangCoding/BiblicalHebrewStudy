@@ -37,6 +37,7 @@ enum StudyTypography {
 enum StudyRoute: Hashable {
     case chapter(Chapter.ID)
     case practice(Chapter.ID)
+    case chapterLearning(Chapter.ID)
     case alphabetLearning
     case alphabetQuiz(AlphabetQuizMode, AlphabetGroup)
     case practiceReview(Attempt)
@@ -133,6 +134,10 @@ struct StudyView: View {
         case .practice(let id):
             if let chapter = chapter(id), let lesson = chapter.lesson {
                 PracticeScreen(chapter: chapter, questions: lesson.questions) { save($0, path: path) }
+            }
+        case .chapterLearning(let id):
+            if let chapter = chapter(id), let lesson = chapter.lesson {
+                ChapterLearningScreen(chapter: chapter, lesson: lesson)
             }
         case .alphabetLearning:
             AlphabetLearningScreen()

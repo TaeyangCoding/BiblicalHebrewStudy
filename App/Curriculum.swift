@@ -189,7 +189,7 @@ enum AlphabetGroup: String, CaseIterable, Codable, Hashable {
     }
 }
 
-struct AlphabetPracticeOrder {
+struct StudyPracticeOrder {
     enum Mode: String, CaseIterable {
         case ordered = "순서대로"
         case random = "무작위"
@@ -248,33 +248,6 @@ enum AlphabetQuizMode: String, Codable, Hashable, CaseIterable {
                 "\(letter.glyph)는 \(letter.name)입니다."
             )
         }
-    }
-}
-
-struct RecallRound<Item> {
-    private(set) var items: [Item]
-    private(set) var index = 0
-    private(set) var missed: [Item] = []
-
-    init(_ items: [Item]) {
-        self.items = items
-    }
-
-    var current: Item? {
-        items.indices.contains(index) ? items[index] : nil
-    }
-
-    mutating func grade(remembered: Bool) {
-        guard let current else { return }
-        if !remembered { missed.append(current) }
-        index += 1
-    }
-
-    mutating func retryMissed() {
-        guard current == nil, !missed.isEmpty else { return }
-        items = missed.shuffled()
-        index = 0
-        missed = []
     }
 }
 
@@ -342,7 +315,7 @@ enum VowelQuizMode: String, Codable, Hashable, CaseIterable {
         }
     }
 
-    private var prompt: String {
+    var prompt: String {
         switch self {
         case .sound: "어떤 한글 소리에 가장 가까운가요?"
         case .name: "이 모음 표기의 이름은 무엇인가요?"

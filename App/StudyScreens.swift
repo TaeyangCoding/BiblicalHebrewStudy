@@ -157,70 +157,40 @@ struct ChapterScreen: View {
     private var isAlphabet: Bool { chapter.id == 1 }
 
     var body: some View {
-        StudyScroll(background: isAlphabet ? Color(uiColor: .systemGroupedBackground) : StudyColor.canvas) {
+        StudyScroll(background: chapter.lesson == nil ? StudyColor.canvas : Color(uiColor: .systemGroupedBackground)) {
             VStack(alignment: .leading, spacing: 6) {
-                if let part, !isAlphabet {
+                if let part, chapter.lesson == nil {
                     Text("제\(part.id)부 · \(chapter.id)장").font(.subheadline.bold()).foregroundStyle(StudyColor.accent)
                 }
                 Text(chapter.title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
             }
 
-            if chapter.id == 2 {
-                VowelLesson()
-            }
-
             if let lesson = chapter.lesson {
-                if isAlphabet {
-                    VStack(alignment: .leading, spacing: 10) {
-                        DisclosureGroup {
-                            VStack(alignment: .leading, spacing: 12) {
-                                lessonConcepts(lesson)
-                            }
-                            .padding(.top, 10)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("문법 설명").font(.headline)
-                                Text("읽는 방향과 알파벳 학습의 기초를 살펴보세요.")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        .tint(StudyColor.accent)
-                        .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
-                        .accessibilityIdentifier("alphabet-grammar-disclosure")
+                VStack(alignment: .leading, spacing: 10) {
+                    grammarCard(lesson)
+                    if isAlphabet {
                         AlphabetLesson()
-                    }
-                } else {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("문법 설명").sectionTitle()
-                        lessonConcepts(lesson)
-                    }
-                    .studyCard()
-                }
-
-                if !isAlphabet {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("예문과 형태 분석").sectionTitle()
-                        ForEach(lesson.examples.indices, id: \.self) {
-                            ExampleCard(example: lesson.examples[$0])
+                    } else {
+                        StudyRouteCard(
+                            chapter.id == 2 ? "모음 학습" : "\(chapter.id)장 학습",
+                            description: chapter.id == 2 ? "모음의 모양, 이름, 소리와 분류 보기" : "성경 예문과 형태 분석 보기",
+                            icon: "book", route: .chapterLearning(chapter.id), id: "chapter-learning"
+                        )
+                        Text("연습문제").sectionTitle()
+                        if chapter.id == 2 {
+                            VowelLesson()
                         }
+                        StudyRouteCard("연습 문제 풀기", description: "이 장에서 배운 내용 확인하기",
+                                       icon: "checkmark.circle", route: .practice(chapter.id), id: "start-practice",
+                                       recommended: chapter.id != 2)
                     }
-
-                    NavigationLink("연습 문제 풀기", value: StudyRoute.practice(chapter.id))
-                        .buttonStyle(RaisedAction())
-                        .accessibilityIdentifier("start-practice")
                 }
 
-                VStack(alignment: .leading, spacing: 8) {
+                if isAlphabet {
                     NavigationLink("학습 자료와 출처", value: StudyRoute.support)
-                        .font(.headline)
+                        .font(.footnote.bold())
                         .accessibilityIdentifier("study-chapter-sources")
-                    if !isAlphabet {
-                        Text("성경 예문은 웨스트민스터 레닌그라드 사본을 바탕으로 낭송 부호를 생략했습니다. 한국어 해석과 풀이는 학습용입니다.")
-                            .foregroundStyle(.secondary)
-                    }
                 }
-                .font(.footnote)
             } else {
                 VStack(alignment: .leading, spacing: 12) {
                     Label("준비 중인 주제입니다", systemImage: "book.closed")
@@ -238,39 +208,75 @@ struct ChapterScreen: View {
         .navigationTitle("\(chapter.id)장")
         .navigationBarTitleDisplayMode(.inline)
     }
-    private func lessonConcepts(_ lesson: Lesson) -> some View {
-        ForEach(lesson.concepts, id: \.self) {
-            StudyMixedText(value: $0)
-                .fixedSize(horizontal: false, vertical: true)
+
+    private func grammarCard(_ lesson: Lesson) -> some View {
+        DisclosureGroup {
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(lesson.concepts, id: \.self) { concept in
+                    StudyMixedText(value: concept)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.top, 10)
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("문법 설명").font(.headline)
+                if isAlphabet {
+                    Text("읽는 방향과 알파벳 학습의 기초를 살펴보세요.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
         }
+        .tint(StudyColor.accent)
+        .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+        .accessibilityIdentifier(isAlphabet ? "alphabet-grammar-disclosure" : "chapter-grammar-disclosure")
     }
 }
 
 private struct AlphabetLesson: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            practiceCard("알파벳 학습", description: "글자 22개와 이름, 문미형 살펴보기",
+            StudyRouteCard("알파벳 학습", description: "글자 22개와 이름, 문미형 살펴보기",
                          icon: "book", route: .alphabetLearning, id: "alphabet-learning-link")
 
             Text("연습문제").sectionTitle()
 
-            practiceCard("이름 맞히기", description: "글자를 보고 이름 고르기",
+            StudyRouteCard("이름 맞히기", description: "글자를 보고 이름 고르기",
                          icon: "textformat", route: .alphabetQuiz(.name, .all),
                          id: "alphabet-quiz-name", recommended: true)
 
-            practiceCard("모양 맞히기", description: "이름을 보고 글자 고르기",
+            StudyRouteCard("모양 맞히기", description: "이름을 보고 글자 고르기",
                          icon: "character", route: .alphabetQuiz(.shape, .all), id: "alphabet-quiz-shape")
-            practiceCard("손가락으로 쓰기", description: "손으로 따라 쓰며 익히기",
+            StudyRouteCard("손가락으로 쓰기", description: "손으로 따라 쓰며 익히기",
                          icon: "hand.draw", route: .alphabetWriting(.all), id: "alphabet-writing")
-            practiceCard("이름 말해 보기", description: "먼저 말하고 정답 확인",
+            StudyRouteCard("이름 말해 보기", description: "먼저 말하고 정답 확인",
                          icon: "text.bubble", route: .alphabetRecall(.all), id: "alphabet-recall")
-            practiceCard("문미형 연습", description: "단어 끝에서 달라지는 글자 익히기",
+            StudyRouteCard("문미형 연습", description: "단어 끝에서 달라지는 글자 익히기",
                          icon: "text.alignright", route: .practice(1), id: "start-practice")
         }
     }
+}
 
-    private func practiceCard(_ title: String, description: String, icon: String,
-                              route: StudyRoute, id: String, recommended: Bool = false) -> some View {
+private struct StudyRouteCard: View {
+    let title: String
+    let description: String
+    let icon: String
+    let route: StudyRoute
+    let id: String
+    let recommended: Bool
+
+    init(_ title: String, description: String, icon: String, route: StudyRoute,
+         id: String, recommended: Bool = false) {
+        self.title = title
+        self.description = description
+        self.icon = icon
+        self.route = route
+        self.id = id
+        self.recommended = recommended
+    }
+
+    var body: some View {
         NavigationLink(value: route) {
             HStack(spacing: 13) {
                 Image(systemName: icon)
@@ -304,7 +310,6 @@ private struct AlphabetLesson: View {
         .accessibilityHint(description)
         .accessibilityIdentifier(id)
     }
-
 }
 
 struct AlphabetLearningScreen: View {
@@ -355,18 +360,71 @@ struct AlphabetLearningScreen: View {
 
 private struct VowelLesson: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("모음 암기").sectionTitle()
+        VStack(alignment: .leading, spacing: 12) {
+            StudyRouteCard("모음 카드", description: "모양을 보고 이름과 소리, 분류 떠올리기",
+                           icon: "rectangle.on.rectangle", route: .vowelRecall, id: "vowel-recall", recommended: true)
+            ForEach(VowelQuizMode.allCases, id: \.self) { mode in
+                StudyRouteCard(mode.title, description: mode.prompt, icon: "questionmark.circle",
+                               route: .vowelQuiz(mode), id: "vowel-quiz-\(mode.rawValue)")
+            }
+            StudyRouteCard("모음점 써 보기", description: "모음 부호의 위치와 모양 익히기",
+                           icon: "hand.draw", route: .vowelWriting, id: "vowel-writing")
+        }
+    }
+}
+
+struct ChapterLearningScreen: View {
+    let chapter: Chapter
+    let lesson: Lesson
+
+    var body: some View {
+        StudyScroll(background: Color(uiColor: .systemGroupedBackground)) {
+            if chapter.id == 2 {
+                VowelReference()
+            }
+            VStack(alignment: .leading, spacing: 12) {
+                Text("예문과 형태 분석").sectionTitle()
+                ForEach(lesson.examples.indices, id: \.self) { index in
+                    ExampleCard(example: lesson.examples[index])
+                }
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                NavigationLink("학습 자료와 출처", value: StudyRoute.support)
+                    .font(.headline)
+                    .accessibilityIdentifier("study-chapter-sources")
+                Text("성경 예문은 웨스트민스터 레닌그라드 사본을 바탕으로 낭송 부호를 생략했습니다. 한국어 해석과 풀이는 학습용입니다.")
+                    .foregroundStyle(.secondary)
+            }
+            .font(.footnote)
+        }
+        .navigationTitle(chapter.id == 2 ? "모음 학습" : "\(chapter.id)장 학습")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct VowelReference: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
             Text("한글 소리는 근사값입니다. 장·단·축약은 입문 문법 분류이며 기기 음성의 길이로 판단하지 않습니다.")
                 .foregroundStyle(.secondary)
-            NavigationLink("모음 카드", value: StudyRoute.vowelRecall)
-                .accessibilityIdentifier("vowel-recall")
-            ForEach(VowelQuizMode.allCases, id: \.self) { mode in
-                NavigationLink(mode.title, value: StudyRoute.vowelQuiz(mode))
-                    .accessibilityIdentifier("vowel-quiz-\(mode.rawValue)")
+
+            ForEach(HebrewVowel.all) { vowel in
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(vowel.name).font(.headline)
+                    Text("한글 소리 \(vowel.sound.rawValue) · \(vowel.category.rawValue)")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    HebrewText(value: vowel.display, compact: true)
+                    if let context = vowel.context {
+                        Text(context).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Text(vowel.explanation).font(.subheadline).foregroundStyle(.secondary)
+                }
+                .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("vowel-learning-row")
             }
-            NavigationLink("모음점 써 보기", value: StudyRoute.vowelWriting)
-                .accessibilityIdentifier("vowel-writing")
+
             DisclosureGroup("참고 · 카메츠와 쉐바") {
                 HebrewText(value: "יָד    חׇכְמָה")
                 Text("첫 모음은 ‘손’에서 아 계열, ‘지혜’에서 오 계열입니다. 일부 전자판은 작은 카메츠를 따로 표시하며, 같은 부호로 적힌 판본은 단어와 음절을 함께 봅니다.")
@@ -377,6 +435,7 @@ private struct VowelLesson: View {
                     Link("입문 문법 분류 출처 · Barrick & Busenitz", destination: source)
                 }
             }
+            .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
         }
     }
 }
@@ -464,71 +523,14 @@ struct VowelQuizScreen: View {
 }
 
 struct VowelRecallScreen: View {
-    @State private var round = RecallRound(HebrewVowel.all)
-    @State private var revealed = false
-
     var body: some View {
-        StudyScroll {
-            if let vowel = round.current {
-                Text("카드 \(round.index + 1) / \(round.items.count)")
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                Text("이름, 한글 소리, 분류를 떠올려 보세요.").sectionTitle()
-                if let context = vowel.context {
-                    Text(context).foregroundStyle(.secondary)
-                }
-                HebrewText(value: vowel.display)
-                    .accessibilityIdentifier("vowel-recall-example")
-                if revealed {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(vowel.name).font(.title2.bold())
-                        Text("한글 소리 \(vowel.sound.rawValue)")
-                        Text("입문 문법 분류 \(vowel.category.rawValue)")
-                        Text(vowel.explanation).foregroundStyle(.secondary)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("vowel-recall-answer")
-
-                    ViewThatFits(in: .horizontal) {
-                        HStack { gradeButtons }
-                        VStack(alignment: .leading) { gradeButtons }
-                    }
-                    .controlSize(.large)
-                } else {
-                    Button("정답 보기") { revealed = true }
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("vowel-recall-reveal")
-                }
-            } else {
-                Text("모음 카드 완료").sectionTitle()
-                    .accessibilityIdentifier("vowel-recall-complete")
-                Text("기억했어요 \(round.items.count - round.missed.count) / \(round.items.count)")
-                if !round.missed.isEmpty {
-                    Button("헷갈린 모음만 다시 보기 (\(round.missed.count))") { round.retryMissed() }
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("vowel-recall-review")
-                }
-                Button("전체 카드 다시 보기") { round = RecallRound(HebrewVowel.all) }
-                    .buttonStyle(.bordered)
-            }
-        }
-        .navigationTitle("모음 카드")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-
-    @ViewBuilder
-    private var gradeButtons: some View {
-        Button("헷갈렸어요") { grade(remembered: false) }
-            .buttonStyle(.bordered)
-            .accessibilityIdentifier("vowel-recall-missed")
-        Button("기억했어요") { grade(remembered: true) }
-            .buttonStyle(.borderedProminent)
-            .accessibilityIdentifier("vowel-recall-remembered")
-    }
-
-    private func grade(remembered: Bool) {
-        revealed = false
-        round.grade(remembered: remembered)
+        RecallPracticeScreen(
+            cards: HebrewVowel.all.map {
+                RecallCard(glyph: $0.display, name: $0.name, context: $0.context,
+                           details: ["한글 소리 \($0.sound.rawValue)", "입문 문법 분류 \($0.category.rawValue)", $0.explanation])
+            },
+            isVowel: true
+        )
     }
 }
 
@@ -558,12 +560,12 @@ struct AlphabetSpeech {
     }
 }
 
-private struct AlphabetOrderPicker: View {
-    @Binding var mode: AlphabetPracticeOrder.Mode
+private struct PracticeOrderPicker: View {
+    @Binding var mode: StudyPracticeOrder.Mode
 
     var body: some View {
         Picker("연습 순서", selection: $mode) {
-            ForEach(AlphabetPracticeOrder.Mode.allCases, id: \.self) { mode in
+            ForEach(StudyPracticeOrder.Mode.allCases, id: \.self) { mode in
                 Text(mode.rawValue).tag(mode)
             }
         }
@@ -572,62 +574,90 @@ private struct AlphabetOrderPicker: View {
 }
 
 struct AlphabetRecallScreen: View {
-    private let letters: [HebrewLetter]
-    @State private var ordering: AlphabetPracticeOrder
+    let group: AlphabetGroup
+
+    var body: some View {
+        RecallPracticeScreen(
+            cards: group.practiceLetters.map {
+                RecallCard(glyph: $0.glyph, name: $0.name,
+                           details: $0.pronunciationHint.map { ["한글 읽기 \($0)"] } ?? [], spelling: $0.spokenName)
+            },
+            isVowel: false
+        )
+    }
+}
+
+private struct RecallCard {
+    let glyph: String
+    let name: String
+    var context: String?
+    let details: [String]
+    var spelling: String?
+}
+
+private struct RecallPracticeScreen: View {
+    let cards: [RecallCard]
+    let isVowel: Bool
+    @State private var ordering: StudyPracticeOrder
     @State private var index = 0
     @State private var revealed = false
 
-    init(group: AlphabetGroup) {
-        let forms = group.practiceLetters
-        letters = forms
-        _ordering = State(initialValue: AlphabetPracticeOrder(count: forms.count))
+    init(cards: [RecallCard], isVowel: Bool) {
+        self.cards = cards
+        self.isVowel = isVowel
+        _ordering = State(initialValue: StudyPracticeOrder(count: cards.count))
     }
 
-    private var current: HebrewLetter? {
-        ordering.positions.indices.contains(index) ? letters[ordering.positions[index]] : nil
+    private var identifier: String { isVowel ? "vowel-recall" : "alphabet-recall" }
+    private var current: RecallCard? {
+        ordering.positions.indices.contains(index) ? cards[ordering.positions[index]] : nil
     }
 
-    private var mode: Binding<AlphabetPracticeOrder.Mode> {
+    private var mode: Binding<StudyPracticeOrder.Mode> {
         Binding(
             get: { ordering.mode },
-            set: { ordering.select($0, keeping: index == 0 && !revealed ? 0 : min(index + 1, letters.count)) }
+            set: { ordering.select($0, keeping: index == 0 && !revealed ? 0 : min(index + 1, cards.count)) }
         )
     }
 
     var body: some View {
         StudyScroll {
-            AlphabetOrderPicker(mode: mode).accessibilityIdentifier("alphabet-recall-order")
-            if let letter = current {
-                Text("글자 \(index + 1) / \(letters.count)")
+            PracticeOrderPicker(mode: mode).accessibilityIdentifier("\(identifier)-order")
+            if let card = current {
+                Text("\(isVowel ? "카드" : "글자") \(index + 1) / \(cards.count)")
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(.secondary)
-                Text("이 글자의 이름을 먼저 말해 보세요.").sectionTitle()
+                Text(isVowel ? "이름, 한글 소리, 분류를 떠올려 보세요." : "이 글자의 이름을 먼저 말해 보세요.")
+                    .sectionTitle()
+                if let context = card.context {
+                    Text(context).foregroundStyle(.secondary)
+                }
                 VStack(spacing: 8) {
-                    HebrewText(value: letter.glyph, centered: true)
-                        .accessibilityIdentifier("alphabet-recall-glyph")
+                    HebrewText(value: card.glyph, centered: true)
+                        .accessibilityIdentifier("\(identifier)-\(isVowel ? "example" : "glyph")")
                     if revealed {
-                        Text(letter.name).font(.title2.bold())
-                            .accessibilityIdentifier("alphabet-recall-answer")
-                        if let reading = letter.pronunciationHint {
-                            Text("한글 읽기 \(reading)")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                        Text(card.name).font(.title2.bold())
+                            .accessibilityIdentifier("\(identifier)-answer")
+                        ForEach(card.details, id: \.self) { detail in
+                            Text(detail).font(.subheadline).foregroundStyle(.secondary)
                         }
-                        HebrewText(value: letter.spokenName, compact: true)
-                            .fixedSize(horizontal: true, vertical: false)
+                        if let spelling = card.spelling {
+                            HebrewText(value: spelling, compact: true)
+                                .fixedSize(horizontal: true, vertical: false)
+                        }
                     }
                 }
-
+                .multilineTextAlignment(.center)
             } else {
-                Text("이름 말하기 완료").sectionTitle()
-                    .accessibilityIdentifier("alphabet-recall-complete")
-                Text("학습한 형태 \(letters.count)개")
+                Text(isVowel ? "모음 카드 완료" : "이름 말하기 완료").sectionTitle()
+                    .accessibilityIdentifier("\(identifier)-complete")
+                Text("학습한 형태 \(cards.count)개")
                 Button("처음부터 다시 보기") {
                     ordering.restart()
                     index = 0
                     revealed = false
                 }
-                    .buttonStyle(.bordered)
+                .buttonStyle(.bordered)
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -641,13 +671,13 @@ struct AlphabetRecallScreen: View {
                     }
                 }
                 .buttonStyle(RaisedAction())
-                .accessibilityIdentifier("alphabet-recall-action")
+                .accessibilityIdentifier("\(identifier)-action")
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
                 .background(StudyColor.canvas)
             }
         }
-        .navigationTitle("이름 말해 보기")
+        .navigationTitle(isVowel ? "모음 카드" : "이름 말해 보기")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -660,7 +690,7 @@ struct HandwritingScreen: View {
 
     let items: [Prompt]
     let isVowel: Bool
-    @State private var ordering: AlphabetPracticeOrder
+    @State private var ordering: StudyPracticeOrder
     @State private var hasWritten = false
     @State private var index = 0
     @State private var strokes: [[CGPoint]] = []
@@ -671,10 +701,10 @@ struct HandwritingScreen: View {
     init(items: [Prompt], isVowel: Bool = false) {
         self.items = items
         self.isVowel = isVowel
-        _ordering = State(initialValue: AlphabetPracticeOrder(count: items.count))
+        _ordering = State(initialValue: StudyPracticeOrder(count: items.count))
     }
 
-    private var mode: Binding<AlphabetPracticeOrder.Mode> {
+    private var mode: Binding<StudyPracticeOrder.Mode> {
         Binding(
             get: { ordering.mode },
             set: { ordering.select($0, keeping: finished ? items.count : index == 0 && !hasWritten ? 0 : index + 1) }
@@ -687,10 +717,8 @@ struct HandwritingScreen: View {
     private var identifier: String { isVowel ? "vowel-writing" : "alphabet-writing" }
 
     var body: some View {
-        StudyScroll(horizontalPadding: isVowel ? 20 : 14) {
-            if !isVowel {
-                AlphabetOrderPicker(mode: mode).accessibilityIdentifier("alphabet-writing-order")
-            }
+        StudyScroll(horizontalPadding: 14) {
+            PracticeOrderPicker(mode: mode).accessibilityIdentifier("\(identifier)-order")
             if finished {
                 Text("쓰기 연습 완료").sectionTitle()
                     .accessibilityIdentifier("\(identifier)-complete")
@@ -706,28 +734,15 @@ struct HandwritingScreen: View {
                 Text("\(unit) \(index + 1) / \(items.count)")
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(.secondary)
-                if isVowel {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(example.name).sectionTitle()
-                        exampleGlyph
+                HStack(alignment: .top) {
+                    Text(example.name).sectionTitle()
+                    Spacer(minLength: 8)
+                    VStack(alignment: .trailing, spacing: 6) {
+                        exampleGlyph.fixedSize(horizontal: true, vertical: false)
+                        exampleToggle
                     }
-                    exampleToggle
-                    Text(showsExample
-                         ? "자음과 모음점을 예시처럼 쓰고 점의 위치를 직접 비교하세요."
-                         : "이름만 보고 써 보세요. 다 쓴 뒤 예시를 열어 직접 비교할 수 있어요.")
-                        .foregroundStyle(.secondary)
-                } else {
-                    HStack(alignment: .top) {
-                        Text(example.name).sectionTitle()
-                        Spacer(minLength: 8)
-                        VStack(alignment: .trailing, spacing: 6) {
-                            exampleGlyph.fixedSize(horizontal: true, vertical: false)
-                            exampleToggle
-                        }
-                    }
-                    Text(showsExample ? "아래 칸에 알파벳을 따라 써 보세요." : "이름을 보고 알파벳을 써 보세요.")
-                        .foregroundStyle(.secondary)
                 }
+                Text(writingHint).foregroundStyle(.secondary)
 
                 drawingPad
                 HStack {
@@ -759,6 +774,15 @@ struct HandwritingScreen: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
+    private var writingHint: String {
+        if isVowel {
+            return showsExample
+                ? "자음과 모음점을 예시처럼 쓰고 점의 위치를 직접 비교하세요."
+                : "이름만 보고 써 보세요. 다 쓴 뒤 예시를 열어 직접 비교할 수 있어요."
+        }
+        return showsExample ? "아래 칸에 알파벳을 따라 써 보세요." : "이름을 보고 알파벳을 써 보세요."
+    }
+
     private var exampleGlyph: some View {
         HebrewText(value: example.glyph)
             .opacity(showsExample ? 1 : 0)
@@ -767,8 +791,8 @@ struct HandwritingScreen: View {
     }
 
     private var exampleToggle: some View {
-        Button(showsExample ? (isVowel ? "예시 숨기기" : "알파벳 숨기기")
-                            : (isVowel ? "예시 보기" : "알파벳 보기")) {
+        Button(showsExample ? (isVowel ? "모음 예시 숨기기" : "알파벳 숨기기")
+                            : (isVowel ? "모음 예시 보기" : "알파벳 보기")) {
             showsExample.toggle()
         }
         .buttonStyle(.bordered)
@@ -795,7 +819,7 @@ struct HandwritingScreen: View {
                     }
                 }
             }
-            .background(isVowel ? StudyColor.surface : Color(uiColor: .systemBackground))
+            .background(Color(uiColor: .systemBackground))
             .clipShape(.rect(cornerRadius: 12))
             .overlay {
                 RoundedRectangle(cornerRadius: 12).strokeBorder(StudyColor.ink.opacity(0.25))
@@ -815,7 +839,7 @@ struct HandwritingScreen: View {
                     }
                 })
         }
-        .frame(height: isVowel ? 220 : 320)
+        .frame(height: 320)
         .accessibilityElement()
         .accessibilityLabel("\(unit) 쓰기 공간")
         .accessibilityIdentifier("\(identifier)-pad")

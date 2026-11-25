@@ -55,6 +55,7 @@ final class StudyFlowTests: XCTestCase {
         XCTAssertFalse(element("copy-example", in: app).exists)
         app.navigationBars.buttons.firstMatch.tap()
         try reveal(element("chapter-2", in: app), in: app).tap()
+        try reveal(element("chapter-learning", in: app), in: app).tap()
         _ = try reveal(element("copy-example", in: app), in: app)
     }
 
@@ -167,23 +168,123 @@ final class StudyFlowTests: XCTestCase {
     }
 
     @MainActor
+    func testVowelLearningAndPracticeLayout() throws {
+        let app = launchIsolatedApp()
+        app.tabBars.buttons["문법"].tap()
+        try reveal(element("chapter-2", in: app), in: app).tap()
+        let grammar = try reveal(element("chapter-grammar-disclosure", in: app), in: app)
+        let learning = element("chapter-learning", in: app)
+        let cards = element("vowel-recall", in: app)
+        XCTAssertLessThan(grammar.frame.minY, learning.frame.minY)
+        XCTAssertLessThan(learning.frame.minY, cards.frame.minY)
+        attachScreenshot(of: app, named: "2장 · 모음 학습과 연습")
+        learning.tap()
+        XCTAssertTrue(app.navigationBars["모음 학습"].waitForExistence(timeout: 5))
+        let firstVowel = element("vowel-learning-row", in: app)
+        for text in ["파타흐", "단모음", "아"] { XCTAssertTrue(firstVowel.label.contains(text)) }
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["2장"].waitForExistence(timeout: 5))
+
+        try reveal(cards, in: app).tap()
+        let glyph = element("vowel-recall-example", in: app)
+        let answer = element("vowel-recall-answer", in: app)
+        let action = try reveal(element("vowel-recall-action", in: app), in: app)
+        let actionFrame = action.frame
+        XCTAssertEqual(glyph.label, "אַ")
+        XCTAssertEqual(action.label, "정답 보기")
+        XCTAssertFalse(answer.exists)
+        action.tap()
+        XCTAssertEqual(answer.label, "파타흐")
+        XCTAssertGreaterThanOrEqual(answer.frame.minY, glyph.frame.maxY)
+        XCTAssertEqual(action.frame, actionFrame)
+        XCTAssertEqual(action.label, "다음")
+        XCTAssertFalse(app.buttons["헷갈렸어요"].exists)
+        XCTAssertFalse(app.buttons["기억했어요"].exists)
+        app.buttons["무작위"].tap()
+        XCTAssertEqual(glyph.label, "אַ")
+        XCTAssertEqual(answer.label, "파타흐")
+        app.buttons["순서대로"].tap()
+        action.tap()
+        XCTAssertEqual(glyph.label, "יָד")
+        XCTAssertTrue(app.staticTexts["‘손’을 뜻하는 이 단어의 첫 모음을 보세요."].exists)
+        XCTAssertFalse(answer.exists)
+        XCTAssertEqual(action.label, "정답 보기")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        try reveal(element("vowel-writing", in: app), in: app).tap()
+        let example = element("vowel-writing-example", in: app)
+        let pad = try reveal(element("vowel-writing-pad", in: app), in: app)
+        let toggle = element("vowel-writing-toggle-example", in: app)
+        XCTAssertGreaterThan(pad.frame.height, 280)
+        XCTAssertGreaterThanOrEqual(toggle.frame.minY, example.frame.maxY)
+        XCTAssertEqual(toggle.label, "모음 예시 숨기기")
+        pad.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.25))
+            .press(forDuration: 0.05, thenDragTo: pad.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.55)))
+        let clear = element("vowel-writing-clear", in: app)
+        XCTAssertTrue(clear.isEnabled)
+        let random = app.buttons["무작위"]
+        for _ in 0..<4 where !random.isHittable {
+            // Scroll in the gutter so this gesture does not add a stroke on the pad.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.35))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.75)))
+        }
+        random.tap()
+        XCTAssertEqual(example.label, "אַ")
+        XCTAssertTrue(clear.isEnabled)
+        toggle.tap()
+        XCTAssertFalse(example.exists)
+        XCTAssertEqual(toggle.label, "모음 예시 보기")
+        XCTAssertTrue(clear.isEnabled)
+    }
+
+    @MainActor
+    func testChapterLearningRoutesAndUpcomingStatus() throws {
+        let app = launchIsolatedApp()
+        app.tabBars.buttons["문법"].tap()
+        try reveal(element("chapter-3", in: app), in: app).tap()
+        XCTAssertFalse(element("example-text", in: app).exists)
+        try reveal(element("chapter-learning", in: app), in: app).tap()
+        XCTAssertTrue(app.navigationBars["3장 학습"].waitForExistence(timeout: 5))
+        XCTAssertTrue(element("example-text", in: app).exists)
+        let copy = try reveal(element("copy-example", in: app), in: app)
+        copy.tap()
+        XCTAssertTrue(copy.label.contains("복사됨"))
+        app.navigationBars.buttons.firstMatch.tap()
+        try reveal(element("start-practice", in: app), in: app).tap()
+        XCTAssertTrue(element("option-0", in: app).waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+
+        try reveal(element("chapter-12", in: app), in: app).tap()
+        try reveal(element("chapter-learning", in: app), in: app).tap()
+        XCTAssertTrue(app.navigationBars["12장 학습"].waitForExistence(timeout: 5))
+        XCTAssertTrue(element("example-text", in: app).exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(element("start-practice", in: app).exists)
+        app.navigationBars.buttons.firstMatch.tap()
+
+        try reveal(element("chapter-13", in: app), in: app).tap()
+        XCTAssertTrue(element("unavailable-title", in: app).waitForExistence(timeout: 5))
+        XCTAssertFalse(element("chapter-learning", in: app).exists)
+        XCTAssertFalse(element("start-practice", in: app).exists)
+    }
+
+    @MainActor
     func testVowelCardsQuizModesAndWritingFromGrammarTab() throws {
         let app = launchIsolatedApp()
         app.tabBars.buttons["문법"].tap()
         try reveal(element("chapter-2", in: app), in: app).tap()
         try reveal(element("vowel-recall", in: app), in: app).tap()
 
-        for index in 0..<14 {
+        let action = element("vowel-recall-action", in: app)
+        for _ in 0..<14 {
             XCTAssertTrue(element("vowel-recall-example", in: app).exists)
             XCTAssertFalse(element("vowel-recall-answer", in: app).exists)
-            try reveal(element("vowel-recall-reveal", in: app), in: app).tap()
+            try reveal(action, in: app).tap()
             XCTAssertTrue(element("vowel-recall-answer", in: app).exists)
-            let action = index == 0 ? "vowel-recall-missed" : "vowel-recall-remembered"
-            try reveal(element(action, in: app), in: app).tap()
+            try reveal(action, in: app).tap()
         }
         XCTAssertTrue(element("vowel-recall-complete", in: app).exists)
-        try reveal(element("vowel-recall-review", in: app), in: app).tap()
-        XCTAssertEqual(element("vowel-recall-example", in: app).label, "אַ")
         app.navigationBars.buttons.firstMatch.tap()
 
         for (mode, optionCount) in [("sound", 4), ("name", 4), ("category", 3)] {
@@ -452,8 +553,10 @@ final class StudyFlowTests: XCTestCase {
                     attachScreenshot(of: app, named: "문법 설명 · 혼합 글꼴")
                 }
                 if chapter != 1 {
+                    try reveal(element("chapter-learning", in: app), in: app).tap()
                     let example = try reveal(element("example-text", in: app), in: app)
                     XCTAssertTrue(example.label.unicodeScalars.contains { (0x05D0...0x05EA).contains($0.value) })
+                    app.navigationBars.buttons.firstMatch.tap()
                 }
 
                 try reveal(element("start-practice", in: app), in: app).tap()
