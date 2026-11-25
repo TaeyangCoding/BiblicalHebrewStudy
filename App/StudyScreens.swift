@@ -258,8 +258,6 @@ private struct AlphabetLesson: View {
                          icon: "hand.draw", route: .alphabetWriting(.all), id: "alphabet-writing")
             practiceCard("이름 말해 보기", description: "먼저 말하고 정답 확인",
                          icon: "text.bubble", route: .alphabetRecall(.all), id: "alphabet-recall")
-            practiceCard("듣고 고르기", description: "이름을 듣고 글자 고르기",
-                         icon: "ear", route: .alphabetQuiz(.listen, .all), id: "alphabet-quiz-listen")
         }
     }
 
@@ -871,7 +869,9 @@ struct PracticeScreen: View {
                 .accessibilityIdentifier("alphabet-listen-play")
             }
             if let hebrew = question.hebrew {
-                HebrewText(value: hebrew).studyCard(StudyColor.leaf)
+                HebrewText(value: hebrew, centered: chapter.id == 1 && alphabetMode == nil)
+                    .studyCard(StudyColor.leaf)
+                    .accessibilityIdentifier("practice-hebrew")
             }
 
             VStack(spacing: 10) {
