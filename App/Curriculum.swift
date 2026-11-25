@@ -252,8 +252,18 @@ enum AlphabetQuizMode: String, Codable, Hashable, CaseIterable {
 }
 
 struct HebrewVowel: Identifiable {
-    enum Sound: String, CaseIterable {
-        case a = "아", e = "에", i = "이", o = "오", u = "우"
+    enum Sound: String {
+        case a, e, i, o, u
+
+        var korean: String {
+            switch self {
+            case .a: "아"
+            case .e: "에"
+            case .i: "이"
+            case .o: "오"
+            case .u: "우"
+            }
+        }
     }
 
     enum Category: String, CaseIterable {
@@ -264,43 +274,48 @@ struct HebrewVowel: Identifiable {
     let example: String
     let sound: Sound
     let category: Category
+    let pronunciation: String
+    let usesVowelLetter: Bool
     let explanation: String
     let word: String?
     let context: String?
     var id: String { name }
 
     private init(_ name: String, _ example: String, _ sound: Sound, _ category: Category, _ explanation: String,
-                 word: String? = nil, context: String? = nil) {
+                 word: String? = nil, context: String? = nil,
+                 pronunciation: String? = nil, usesVowelLetter: Bool = false) {
         self.name = name
         self.example = example
         self.sound = sound
         self.category = category
+        self.pronunciation = pronunciation ?? sound.korean
+        self.usesVowelLetter = usesVowelLetter
         self.explanation = explanation
         self.word = word
         self.context = context
     }
 
     var display: String { word ?? example }
-    var answer: String { "\(name) · \(sound.rawValue) 계열 · \(category.rawValue). \(explanation)" }
+    var answer: String { "\(name) · \(sound.rawValue) 계열 · \(pronunciation) · \(category.rawValue). \(explanation)" }
 
-    // Introductory categories follow Barrick & Busenitz, chapters 2, 4 and 5.
+    // Keep the practice order while the reference screen groups the forms by type.
     static let all: [Self] = [
         .init("파타흐", "אַ", .a, .short, "글자 아래 짧은 가로획으로 표시합니다."),
-        .init("큰 카메츠", "אָ", .a, .long, "이 단어의 강세 있는 닫힌 음절에서 아 계열입니다.",
+        .init("카메츠", "אָ", .a, .long, "이 단어의 강세 있는 닫힌 음절에서 아 계열입니다.",
               word: "יָד", context: "‘손’을 뜻하는 이 단어의 첫 모음을 보세요."),
         .init("세골", "אֶ", .e, .short, "글자 아래 점 세 개가 삼각형을 이룹니다."),
         .init("체레", "אֵ", .e, .long, "글자 아래 두 점이 가로로 나란합니다."),
         .init("히렉", "אִ", .i, .short, "입문 분류표에서 아래 점 한 개로 적는 기본 히렉을 이렇게 익힙니다."),
-        .init("히렉 요드", "אִי", .i, .long, "아래 점 다음에 요드가 모음 글자로 쓰인 예입니다."),
+        .init("히렉-요드", "אִי", .i, .long, "아래 점과 요드가 함께 이 계열 소리를 표시합니다.", usesVowelLetter: true),
         .init("홀렘", "אֹ", .o, .long, "글자 위의 점이 오 계열 모음입니다."),
-        .init("홀렘-바브", "אוֹ", .o, .long, "이 표기에서는 바브 위의 점이 오 계열을 나타냅니다."),
-        .init("작은 카메츠", "אׇ", .o, .short, "‘지혜’의 첫 음절에서 오 계열입니다. 판본에 따라 큰 카메츠와 같은 모양으로 적히므로 단어와 음절을 함께 확인하세요.",
+        .init("홀렘-바브", "אוֹ", .o, .long, "이 표기에서는 바브 위의 점이 오 계열을 나타냅니다.", usesVowelLetter: true),
+        .init("카메츠-하투프", "אׇ", .o, .short, "‘지혜’의 첫 음절에서 오 계열입니다. 카메츠와 같은 부호로 적는 판본에서는 음절과 강세를 함께 봅니다.",
               word: "חׇכְמָה", context: "‘지혜’를 뜻하는 이 단어의 첫 모음을 보세요."),
         .init("키부츠", "אֻ", .u, .short, "글자 아래 점 세 개가 비스듬히 놓입니다."),
-        .init("슈렉", "אוּ", .u, .long, "이 표기에서는 바브 가운데 점이 우 계열 모음을 나타냅니다."),
-        .init("하타프 파타흐", "אֲ", .a, .reduced, "쉐바와 파타흐가 나란히 붙어 아 계열을 나타냅니다."),
-        .init("하타프 세골", "אֱ", .e, .reduced, "쉐바와 세골이 나란히 붙어 에 계열을 나타냅니다."),
-        .init("하타프 카메츠", "אֳ", .o, .reduced, "쉐바와 카메츠 모양이 나란히 붙은 오 계열입니다. 작은 카메츠와 별개입니다.")
+        .init("슈렉", "אוּ", .u, .long, "이 표기에서는 바브 가운데 점이 우 계열 모음을 나타냅니다.", usesVowelLetter: true),
+        .init("하테프-파타흐", "אֲ", .a, .reduced, "a 계열의 축약 모음으로, 이 교재에서는 짧은 어에 가깝게 읽습니다.", pronunciation: "어"),
+        .init("하테프-세골", "אֱ", .e, .reduced, "쉐바와 세골이 나란히 붙어 에 계열을 나타냅니다."),
+        .init("하테프-카메츠", "אֳ", .o, .reduced, "쉐바와 카메츠가 나란히 붙은 오 계열 축약 모음입니다.")
     ]
 }
 
@@ -324,13 +339,14 @@ enum VowelQuizMode: String, Codable, Hashable, CaseIterable {
     }
 
     func makeQuestions() -> [Lesson.Question] {
-        HebrewVowel.all.shuffled().map { vowel in
+        let pronunciations = Set(HebrewVowel.all.map(\.pronunciation)).sorted()
+        return HebrewVowel.all.shuffled().map { vowel in
             let answer: String
             let possibleOptions: [String]
             switch self {
             case .sound:
-                answer = vowel.sound.rawValue
-                possibleOptions = HebrewVowel.Sound.allCases.map(\.rawValue)
+                answer = vowel.pronunciation
+                possibleOptions = pronunciations
             case .name:
                 answer = vowel.name
                 possibleOptions = HebrewVowel.all.map(\.name)

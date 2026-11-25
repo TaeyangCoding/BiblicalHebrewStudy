@@ -167,15 +167,19 @@ struct ChapterScreen: View {
 
             if let lesson = chapter.lesson {
                 VStack(alignment: .leading, spacing: 10) {
-                    grammarCard(lesson)
+                    if chapter.id == 2 {
+                        StudyRouteCard("문법 설명", description: "모음표와 부호 읽는 법 보기",
+                                       icon: "book", route: .chapterLearning(chapter.id), id: "chapter-learning")
+                    } else {
+                        grammarCard(lesson)
+                    }
                     if isAlphabet {
                         AlphabetLesson()
                     } else {
-                        StudyRouteCard(
-                            chapter.id == 2 ? "모음 학습" : "\(chapter.id)장 학습",
-                            description: chapter.id == 2 ? "모음의 모양, 이름, 소리와 분류 보기" : "성경 예문과 형태 분석 보기",
-                            icon: "book", route: .chapterLearning(chapter.id), id: "chapter-learning"
-                        )
+                        if chapter.id != 2 {
+                            StudyRouteCard("\(chapter.id)장 학습", description: "성경 예문과 형태 분석 보기",
+                                           icon: "book", route: .chapterLearning(chapter.id), id: "chapter-learning")
+                        }
                         Text("연습문제").sectionTitle()
                         if chapter.id == 2 {
                             VowelLesson()
@@ -213,7 +217,7 @@ struct ChapterScreen: View {
         DisclosureGroup {
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(lesson.concepts, id: \.self) { concept in
-                    StudyMixedText(value: concept, highlightVowels: chapter.id == 2)
+                    StudyMixedText(value: concept)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -380,6 +384,12 @@ struct ChapterLearningScreen: View {
     var body: some View {
         StudyScroll(background: Color(uiColor: .systemGroupedBackground)) {
             if chapter.id == 2 {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(lesson.concepts, id: \.self) { concept in
+                        StudyMixedText(value: concept, highlightVowels: true)
+                    }
+                }
+                .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
                 VowelReference()
             }
             VStack(alignment: .leading, spacing: 12) {
@@ -397,46 +407,156 @@ struct ChapterLearningScreen: View {
             }
             .font(.footnote)
         }
-        .navigationTitle(chapter.id == 2 ? "모음 학습" : "\(chapter.id)장 학습")
+        .navigationTitle(chapter.id == 2 ? "문법 설명" : "\(chapter.id)장 학습")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
 
 private struct VowelReference: View {
+    private static let heVowelLetters: [VowelTable.Row] = [
+        .init(name: "카메츠-헤", glyph: "אָה", sound: "a · 아"),
+        .init(name: "체레-헤", glyph: "אֵה", sound: "e · 에"),
+        .init(name: "세골-헤", glyph: "אֶה", sound: "e · 에"),
+        .init(name: "홀렘-헤", glyph: "אֹה", sound: "o · 오"),
+    ]
+
+    private static let yodVowelLetters: [VowelTable.Row] = [
+        .init(name: "체레-요드", glyph: "אֵי", sound: "e · 에"),
+        .init(name: "세골-요드", glyph: "אֶי", sound: "e · 에"),
+    ]
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("한글 소리는 근사값입니다. 장·단·축약은 입문 문법 분류이며 기기 음성의 길이로 판단하지 않습니다.")
+            Text("모음표").sectionTitle()
+            Text("빨간색은 모음 부호입니다. a·e·i·o·u는 소리 계열이고 한글은 가까운 소리를 나타냅니다.")
                 .foregroundStyle(.secondary)
 
-            ForEach(HebrewVowel.all) { vowel in
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(vowel.name).font(.headline)
-                    Text("한글 소리 \(vowel.sound.rawValue) · \(vowel.category.rawValue)")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    HebrewText(value: vowel.display, compact: true, highlightVowels: true)
-                    if let context = vowel.context {
-                        Text(context).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    Text(vowel.explanation).font(.subheadline).foregroundStyle(.secondary)
-                }
-                .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("vowel-learning-row")
+            ForEach(HebrewVowel.Category.allCases, id: \.self) { category in
+                Text(category.rawValue).font(.headline).accessibilityAddTraits(.isHeader)
+                VowelTable(rows: HebrewVowel.all.filter { $0.category == category && !$0.usesVowelLetter }
+                    .map(VowelTable.Row.init))
             }
 
-            DisclosureGroup("참고 · 카메츠와 쉐바") {
-                HebrewText(value: "יָד    חׇכְמָה", highlightVowels: true)
-                Text("첫 모음은 ‘손’에서 아 계열, ‘지혜’에서 오 계열입니다. 일부 전자판은 작은 카메츠를 따로 표시하며, 같은 부호로 적힌 판본은 단어와 음절을 함께 봅니다.")
-                HebrewText(value: "שְׁמוֹ    מִזְמוֹר", highlightVowels: true)
-                Text("쉐바는 글자 아래 세로 두 점입니다. ‘그의 이름’의 첫 쉐바는 발음하는 쉐바로 분류하고, ‘노래’에서 자인 아래 쉐바는 묵음입니다. 하타프는 쉐바와 다른 모음 부호를 결합한 축약 모음입니다.")
-                Text("티베리아 전통의 역사적 발음은 별도의 주제입니다.")
-                if let source = URL(string: "https://drbarrick.org/wp-content/uploads/2017/01/B_B_Hebrew_Grammar_2012.pdf") {
-                    Link("입문 문법 분류 출처 · Barrick & Busenitz", destination: source)
+            Text("모음 문자").sectionTitle()
+            StudyMixedText(value: "ה(헤), ו(바브), י(요드)는 모음 소리를 나타내는 데에도 쓰입니다. 모음 부호와 이 글자들이 함께 쓰이는 표기를 비교해 보세요.")
+                .foregroundStyle(.secondary)
+            VowelTable(rows: Self.heVowelLetters
+                + HebrewVowel.all.filter { $0.usesVowelLetter && $0.sound != .i }.map(VowelTable.Row.init)
+                + Self.yodVowelLetters
+                + HebrewVowel.all.filter { $0.usesVowelLetter && $0.sound == .i }.map(VowelTable.Row.init))
+
+            DisclosureGroup("카메츠와 카메츠-하투프") {
+                VStack(alignment: .leading, spacing: 8) {
+                    HebrewText(value: "יָד    חׇכְמָה", highlightVowels: true)
+                    StudyMixedText(value: "יָד의 첫 모음은 카메츠(아)입니다. חׇכְמָה의 첫 음절은 닫혀 있고 강세가 없어 첫 모음을 카메츠-하투프(오)로 읽습니다. 교재에서는 두 모음 부호의 모양이 같고, 이 화면에서는 카메츠-하투프에 전용 부호를 사용합니다.",
+                                   highlightVowels: true)
+                    StudyMixedText(value: "하테프-카메츠 אֳ는 쉐바와 카메츠가 결합한 별도의 축약 모음입니다.",
+                                   highlightVowels: true)
                 }
+                .padding(.top, 8)
             }
             .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+
+            DisclosureGroup("발음하는 쉐바와 묵음 쉐바") {
+                VStack(alignment: .leading, spacing: 8) {
+                    HebrewText(value: "שְׁמוֹ    מִזְמוֹר", highlightVowels: true)
+                    Text("쉐바는 글자 밑의 세로 두 점입니다. ‘그의 이름’의 첫 쉐바는 발음하고, ‘노래’의 자인 아래 쉐바는 묵음입니다. 쉐바는 위 모음표의 세 유형 밖에서 다룹니다.")
+                }
+                .padding(.top, 8)
+            }
+            .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+
+            DisclosureGroup("모음별 읽기 도움말") {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(HebrewVowel.all) { vowel in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(vowel.name).font(.headline)
+                            if let context = vowel.context {
+                                Text(context).font(.subheadline)
+                            }
+                            Text(vowel.explanation).font(.subheadline)
+                        }
+                    }
+                }
+                .padding(.top, 8)
+            }
+            .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+
+            Text("참고 · 『베이직 히브리어 문법』 36–40쪽, 49쪽")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            if let source = URL(string: "https://drbarrick.org/wp-content/uploads/2017/01/B_B_Hebrew_Grammar_2012.pdf") {
+                Link("추가 읽기 · Barrick & Busenitz", destination: source)
+                    .font(.footnote)
+            }
         }
+    }
+}
+
+private struct VowelTable: View {
+    struct Row: Identifiable {
+        let name: String
+        let glyph: String
+        let sound: String
+        var id: String { name }
+
+        init(name: String, glyph: String, sound: String) {
+            self.name = name
+            self.glyph = glyph
+            self.sound = sound
+        }
+
+        init(_ vowel: HebrewVowel) {
+            self.init(name: vowel.name, glyph: vowel.example, sound: "\(vowel.sound.rawValue) · \(vowel.pronunciation)")
+        }
+    }
+
+    let rows: [Row]
+    @Environment(\.dynamicTypeSize) private var dynamicType
+    @ScaledMetric(relativeTo: .title) private var glyphWidth = 60.0
+    @ScaledMetric(relativeTo: .subheadline) private var soundWidth = 72.0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if !dynamicType.isAccessibilitySize {
+                HStack(spacing: 12) {
+                    Text("모음 이름").frame(maxWidth: .infinity, alignment: .leading)
+                    Text("표기").frame(width: glyphWidth)
+                    Text("계열 · 소리").frame(width: soundWidth, alignment: .trailing)
+                }
+                .font(.caption.bold())
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+                Divider()
+            }
+
+            ForEach(rows) { row in
+                Group {
+                    if dynamicType.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(row.name).font(.headline)
+                            glyph(row)
+                            Text("계열 · 소리 \(row.sound)")
+                        }
+                    } else {
+                        HStack(spacing: 12) {
+                            Text(row.name).frame(maxWidth: .infinity, alignment: .leading)
+                            glyph(row).frame(width: glyphWidth)
+                            Text(row.sound).frame(width: soundWidth, alignment: .trailing)
+                        }
+                        .font(.subheadline)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("vowel-learning-row-\(row.name)")
+            }
+        }
+        .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+    }
+
+    private func glyph(_ row: Row) -> some View {
+        HebrewText(value: row.glyph, compact: true, highlightVowels: true)
+            .fixedSize(horizontal: true, vertical: false)
     }
 }
 
@@ -528,7 +648,7 @@ struct VowelRecallScreen: View {
         RecallPracticeScreen(
             cards: HebrewVowel.all.map {
                 RecallCard(glyph: $0.display, name: $0.name, context: $0.context,
-                           details: ["한글 소리 \($0.sound.rawValue)", "입문 문법 분류 \($0.category.rawValue)", $0.explanation])
+                           details: ["한글 소리 \($0.pronunciation)", "입문 문법 분류 \($0.category.rawValue)", $0.explanation])
             },
             isVowel: true
         )

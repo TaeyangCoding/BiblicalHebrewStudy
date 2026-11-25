@@ -168,24 +168,34 @@ final class StudyFlowTests: XCTestCase {
     }
 
     @MainActor
-    func testVowelLearningAndPracticeLayout() throws {
+    func testVowelGrammarScreenShowsReferenceTables() throws {
         let app = launchIsolatedApp()
         app.tabBars.buttons["문법"].tap()
         try reveal(element("chapter-2", in: app), in: app).tap()
-        let grammar = try reveal(element("chapter-grammar-disclosure", in: app), in: app)
-        let learning = element("chapter-learning", in: app)
-        let cards = element("vowel-recall", in: app)
-        XCTAssertLessThan(grammar.frame.minY, learning.frame.minY)
-        XCTAssertLessThan(learning.frame.minY, cards.frame.minY)
-        attachScreenshot(of: app, named: "2장 · 모음 학습과 연습")
-        learning.tap()
-        XCTAssertTrue(app.navigationBars["모음 학습"].waitForExistence(timeout: 5))
-        let firstVowel = element("vowel-learning-row", in: app)
-        for text in ["파타흐", "단모음", "아"] { XCTAssertTrue(firstVowel.label.contains(text)) }
+        let grammar = try reveal(element("chapter-learning", in: app), in: app)
+        XCTAssertTrue(grammar.label.contains("문법 설명"))
+        XCTAssertFalse(element("chapter-grammar-disclosure", in: app).exists)
+        XCTAssertFalse(app.buttons["모음 학습"].exists)
+        XCTAssertLessThan(grammar.frame.minY, element("vowel-recall", in: app).frame.minY)
+        grammar.tap()
+        XCTAssertTrue(app.navigationBars["문법 설명"].waitForExistence(timeout: 5))
+        let longQamats = try reveal(element("vowel-learning-row-카메츠", in: app), in: app)
+        XCTAssertTrue(longQamats.label.contains("아"))
+        attachScreenshot(of: app, named: "2장 문법 설명 · 모음표")
+        let shortQamats = try reveal(element("vowel-learning-row-카메츠-하투프", in: app), in: app)
+        XCTAssertTrue(shortQamats.label.contains("오"))
+        _ = try reveal(element("vowel-learning-row-하테프-카메츠", in: app), in: app)
+        _ = try reveal(element("vowel-learning-row-체레-요드", in: app), in: app)
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["2장"].waitForExistence(timeout: 5))
+    }
 
-        try reveal(cards, in: app).tap()
+    @MainActor
+    func testVowelRecallAndWritingLayout() throws {
+        let app = launchIsolatedApp()
+        app.tabBars.buttons["문법"].tap()
+        try reveal(element("chapter-2", in: app), in: app).tap()
+        try reveal(element("vowel-recall", in: app), in: app).tap()
         let glyph = element("vowel-recall-example", in: app)
         let answer = element("vowel-recall-answer", in: app)
         let action = try reveal(element("vowel-recall-action", in: app), in: app)
