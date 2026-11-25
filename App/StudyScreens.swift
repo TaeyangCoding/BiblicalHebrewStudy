@@ -548,18 +548,16 @@ struct AlphabetSpeech {
 
 struct AlphabetRecallScreen: View {
     let group: AlphabetGroup
-    @State private var round: RecallRound<HebrewLetter>
+    @State private var index = 0
     @State private var revealed = false
 
-    init(group: AlphabetGroup) {
-        self.group = group
-        _round = State(initialValue: RecallRound(group.letters))
-    }
+    private var letters: [HebrewLetter] { group.letters }
+    private var current: HebrewLetter? { letters.indices.contains(index) ? letters[index] : nil }
 
     var body: some View {
         StudyScroll {
-            if let letter = round.current {
-                Text("글자 \(round.index + 1) / \(round.items.count)")
+            if let letter = current {
+                Text("글자 \(index + 1) / \(letters.count)")
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(.secondary)
                 Text("이 글자의 이름을 먼저 말해 보세요.").sectionTitle()
@@ -579,57 +577,36 @@ struct AlphabetRecallScreen: View {
                     }
                 }
 
-                if revealed {
-                    ViewThatFits(in: .horizontal) {
-                        HStack { gradeButtons }
-                        VStack(alignment: .leading) { gradeButtons }
-                    }
-                    .controlSize(.large)
-                } else {
-                    Button {
-                        revealed = true
-                    } label: {
-                        Text("정답 보기").foregroundStyle(.white)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(StudyColor.button)
-                    .accessibilityIdentifier("alphabet-recall-reveal")
-                }
             } else {
                 Text("이름 말하기 완료").sectionTitle()
                     .accessibilityIdentifier("alphabet-recall-complete")
-                Text("학습한 글자 \(round.items.count)개")
-                if !round.missed.isEmpty {
-                    Button("헷갈린 글자만 다시 보기 (\(round.missed.count))") { round.retryMissed() }
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("alphabet-recall-review")
+                Text("학습한 글자 \(letters.count)개")
+                Button("처음부터 다시 보기") {
+                    index = 0
+                    revealed = false
                 }
-                Button("처음부터 다시 보기") { round = RecallRound(group.letters) }
                     .buttonStyle(.bordered)
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if current != nil {
+                Button(revealed ? "다음" : "정답 보기") {
+                    if revealed {
+                        revealed = false
+                        index += 1
+                    } else {
+                        revealed = true
+                    }
+                }
+                .buttonStyle(RaisedAction())
+                .accessibilityIdentifier("alphabet-recall-action")
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
+                .background(StudyColor.canvas)
             }
         }
         .navigationTitle("이름 말해 보기")
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    @ViewBuilder
-    private var gradeButtons: some View {
-        Button("헷갈렸어요") { advance(uncertain: true) }
-            .buttonStyle(.bordered)
-            .accessibilityIdentifier("alphabet-recall-missed")
-        Button {
-            advance(uncertain: false)
-        } label: {
-            Text("다음").foregroundStyle(.white)
-        }
-        .buttonStyle(.borderedProminent)
-        .tint(StudyColor.button)
-        .accessibilityIdentifier("alphabet-recall-next")
-    }
-
-    private func advance(uncertain: Bool) {
-        revealed = false
-        round.grade(remembered: !uncertain)
     }
 }
 

@@ -207,48 +207,49 @@ final class StudyFlowTests: XCTestCase {
 
         let glyph = element("alphabet-recall-glyph", in: app)
         let answer = element("alphabet-recall-answer", in: app)
-        let revealButton = try reveal(element("alphabet-recall-reveal", in: app), in: app)
+        let action = try reveal(element("alphabet-recall-action", in: app), in: app)
         XCTAssertEqual(glyph.label, "א")
         XCTAssertFalse(answer.exists)
-        XCTAssertEqual(revealButton.label, "정답 보기")
-        revealButton.tap()
+        XCTAssertEqual(action.label, "정답 보기")
+        let initialFrame = action.frame
+        XCTAssertGreaterThanOrEqual(initialFrame.height, 44)
+        XCTAssertGreaterThan(initialFrame.width, app.frame.width * 0.8)
+        action.tap()
         XCTAssertEqual(answer.label, "알레프")
         XCTAssertGreaterThanOrEqual(answer.frame.minY, glyph.frame.maxY)
         XCTAssertEqual(answer.frame.midX, glyph.frame.midX, accuracy: 5)
         XCTAssertFalse(element("alphabet-recall-play", in: app).exists)
         XCTAssertFalse(element("alphabet-recall-no-voice", in: app).exists)
         XCTAssertFalse(app.buttons["글자 이름 듣기"].exists)
-        let next = try reveal(element("alphabet-recall-next", in: app), in: app)
-        XCTAssertEqual(next.label, "다음")
-        attachScreenshot(of: app, named: "알파벳 정답 위치")
-        next.tap()
+        XCTAssertFalse(app.buttons["헷갈렸어요"].exists)
+        XCTAssertFalse(app.buttons["정답 보기"].exists)
+        XCTAssertEqual(app.buttons.matching(identifier: "alphabet-recall-action").count, 1)
+        XCTAssertEqual(action.label, "다음")
+        XCTAssertEqual(action.frame, initialFrame)
+        action.tap()
         XCTAssertEqual(glyph.label, "ב")
         XCTAssertFalse(answer.exists)
-        XCTAssertTrue(revealButton.exists)
+        XCTAssertEqual(action.label, "정답 보기")
+        XCTAssertEqual(action.frame, initialFrame)
     }
 
     @MainActor
-    func testAlphabetRecallReviewsMarkedLetters() throws {
+    func testAlphabetRecallCompletesAfterAllLetters() throws {
         let app = launchIsolatedApp(noHebrewVoice: true)
         app.tabBars.buttons["문법"].tap()
         try reveal(element("chapter-1", in: app), in: app).tap()
         try reveal(element("alphabet-recall", in: app), in: app).tap()
 
-        for index in 0..<22 {
+        let action = element("alphabet-recall-action", in: app)
+        for _ in 0..<22 {
             XCTAssertTrue(element("alphabet-recall-glyph", in: app).exists)
             XCTAssertFalse(element("alphabet-recall-answer", in: app).exists)
-            try reveal(element("alphabet-recall-reveal", in: app), in: app).tap()
-            let action = index == 0 ? "alphabet-recall-missed" : "alphabet-recall-next"
-            try reveal(element(action, in: app), in: app).tap()
+            try reveal(action, in: app).tap()
+            XCTAssertEqual(action.label, "다음")
+            action.tap()
         }
         XCTAssertTrue(element("alphabet-recall-complete", in: app).waitForExistence(timeout: 5))
-        try reveal(element("alphabet-recall-review", in: app), in: app).tap()
-        XCTAssertEqual(element("alphabet-recall-glyph", in: app).label, "א")
-        try reveal(element("alphabet-recall-reveal", in: app), in: app).tap()
-        XCTAssertEqual(element("alphabet-recall-answer", in: app).label, "알레프")
-        try reveal(element("alphabet-recall-next", in: app), in: app).tap()
-        XCTAssertTrue(element("alphabet-recall-complete", in: app).exists)
-        XCTAssertFalse(element("alphabet-recall-review", in: app).exists)
+        XCTAssertFalse(action.exists)
     }
 
     @MainActor
