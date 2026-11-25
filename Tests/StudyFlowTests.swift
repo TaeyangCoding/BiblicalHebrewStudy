@@ -238,6 +238,45 @@ final class StudyFlowTests: XCTestCase {
     }
 
     @MainActor
+    func testAlphabetPracticeOrderPreservesCurrentWork() throws {
+        let app = launchIsolatedApp()
+        try reveal(element("home-start-lesson", in: app), in: app).tap()
+        try reveal(element("alphabet-recall", in: app), in: app).tap()
+
+        let glyph = element("alphabet-recall-glyph", in: app)
+        let answer = element("alphabet-recall-answer", in: app)
+        let action = try reveal(element("alphabet-recall-action", in: app), in: app)
+        XCTAssertTrue(app.buttons["순서대로"].isSelected)
+        action.tap()
+        try reveal(app.buttons["무작위"], in: app).tap()
+        XCTAssertEqual(glyph.label, "א")
+        XCTAssertEqual(answer.label, "알레프")
+        XCTAssertEqual(action.label, "다음")
+        try reveal(app.buttons["순서대로"], in: app).tap()
+        action.tap()
+        XCTAssertEqual(glyph.label, "ב")
+        XCTAssertFalse(answer.exists)
+        app.navigationBars.buttons.firstMatch.tap()
+
+        try reveal(element("alphabet-writing", in: app), in: app).tap()
+        let example = element("alphabet-writing-example", in: app)
+        let clear = element("alphabet-writing-clear", in: app)
+        let pad = try reveal(element("alphabet-writing-pad", in: app), in: app)
+        XCTAssertTrue(app.buttons["순서대로"].isSelected)
+        pad.coordinate(withNormalizedOffset: CGVector(dx: 0.30, dy: 0.30))
+            .press(forDuration: 0.05, thenDragTo: pad.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.62)))
+        XCTAssertTrue(clear.isEnabled)
+        app.buttons["무작위"].tap()
+        XCTAssertEqual(example.label, "א")
+        XCTAssertTrue(clear.isEnabled)
+        app.buttons["순서대로"].tap()
+        XCTAssertTrue(clear.isEnabled)
+        try reveal(element("alphabet-writing-next", in: app), in: app).tap()
+        XCTAssertEqual(example.label, "ב")
+        XCTAssertFalse(clear.isEnabled)
+    }
+
+    @MainActor
     func testAlphabetRecallCompletesAfterAllLetters() throws {
         let app = launchIsolatedApp(noHebrewVoice: true)
         app.tabBars.buttons["문법"].tap()

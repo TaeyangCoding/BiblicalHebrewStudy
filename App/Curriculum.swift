@@ -189,6 +189,32 @@ enum AlphabetGroup: String, CaseIterable, Codable, Hashable {
     }
 }
 
+struct AlphabetPracticeOrder {
+    enum Mode: String, CaseIterable {
+        case ordered = "순서대로"
+        case random = "무작위"
+    }
+
+    private(set) var mode = Mode.ordered
+    private(set) var positions: [Int]
+
+    init(count: Int) {
+        positions = Array(0..<count)
+    }
+
+    mutating func select(_ mode: Mode, keeping count: Int) {
+        guard self.mode != mode else { return }
+        self.mode = mode
+        let remaining = positions[count...]
+        positions.replaceSubrange(count..., with: mode == .random ? remaining.shuffled() : remaining.sorted())
+    }
+
+    mutating func restart() {
+        let initial = Array(positions.indices)
+        positions = mode == .random ? initial.shuffled() : initial
+    }
+}
+
 enum AlphabetQuizMode: String, Codable, Hashable, CaseIterable {
     case name, shape, listen
 

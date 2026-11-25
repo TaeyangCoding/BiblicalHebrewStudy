@@ -558,16 +558,45 @@ struct AlphabetSpeech {
     }
 }
 
+private struct AlphabetOrderPicker: View {
+    @Binding var mode: AlphabetPracticeOrder.Mode
+
+    var body: some View {
+        Picker("연습 순서", selection: $mode) {
+            ForEach(AlphabetPracticeOrder.Mode.allCases, id: \.self) { mode in
+                Text(mode.rawValue).tag(mode)
+            }
+        }
+        .pickerStyle(.segmented)
+    }
+}
+
 struct AlphabetRecallScreen: View {
-    let group: AlphabetGroup
+    private let letters: [HebrewLetter]
+    @State private var ordering: AlphabetPracticeOrder
     @State private var index = 0
     @State private var revealed = false
 
-    private var letters: [HebrewLetter] { group.practiceLetters }
-    private var current: HebrewLetter? { letters.indices.contains(index) ? letters[index] : nil }
+    init(group: AlphabetGroup) {
+        let forms = group.practiceLetters
+        letters = forms
+        _ordering = State(initialValue: AlphabetPracticeOrder(count: forms.count))
+    }
+
+    private var current: HebrewLetter? {
+        ordering.positions.indices.contains(index) ? letters[ordering.positions[index]] : nil
+    }
+
+    private var mode: Binding<AlphabetPracticeOrder.Mode> {
+        Binding(
+            get: { ordering.mode },
+            set: { ordering.select($0, keeping: index == 0 && !revealed ? 0 : min(index + 1, letters.count)) }
+        )
+    }
 
     var body: some View {
         StudyScroll {
+            AlphabetOrderPicker(mode: mode).accessibilityIdentifier("alphabet-recall-order")
             if let letter = current {
                 Text("글자 \(index + 1) / \(letters.count)")
                     .font(.subheadline.monospacedDigit())
@@ -594,6 +623,7 @@ struct AlphabetRecallScreen: View {
                     .accessibilityIdentifier("alphabet-recall-complete")
                 Text("학습한 형태 \(letters.count)개")
                 Button("처음부터 다시 보기") {
+                    ordering.restart()
                     index = 0
                     revealed = false
                 }
@@ -629,25 +659,45 @@ struct HandwritingScreen: View {
     }
 
     let items: [Prompt]
-    var isVowel = false
+    let isVowel: Bool
+    @State private var ordering: AlphabetPracticeOrder
+    @State private var hasWritten = false
     @State private var index = 0
     @State private var strokes: [[CGPoint]] = []
     @State private var currentStroke: [CGPoint] = []
     @State private var finished = false
     @State private var showsExample = true
 
-    private var example: Prompt { items[index] }
+    init(items: [Prompt], isVowel: Bool = false) {
+        self.items = items
+        self.isVowel = isVowel
+        _ordering = State(initialValue: AlphabetPracticeOrder(count: items.count))
+    }
+
+    private var mode: Binding<AlphabetPracticeOrder.Mode> {
+        Binding(
+            get: { ordering.mode },
+            set: { ordering.select($0, keeping: finished ? items.count : index == 0 && !hasWritten ? 0 : index + 1) }
+        )
+    }
+
+    private var example: Prompt { items[ordering.positions[index]] }
     private var isLast: Bool { index == items.count - 1 }
     private var unit: String { isVowel ? "모음" : "글자" }
     private var identifier: String { isVowel ? "vowel-writing" : "alphabet-writing" }
 
     var body: some View {
         StudyScroll(horizontalPadding: isVowel ? 20 : 14) {
+            if !isVowel {
+                AlphabetOrderPicker(mode: mode).accessibilityIdentifier("alphabet-writing-order")
+            }
             if finished {
                 Text("쓰기 연습 완료").sectionTitle()
                     .accessibilityIdentifier("\(identifier)-complete")
                 Text(isVowel ? "\(items.count)개 모음 세트를 마쳤습니다." : "\(items.count)개 형태의 쓰기를 마쳤습니다.")
                 Button("처음부터 다시 쓰기") {
+                    ordering.restart()
+                    hasWritten = false
                     index = 0
                     finished = false
                 }
@@ -753,6 +803,7 @@ struct HandwritingScreen: View {
             .contentShape(Rectangle())
             .highPriorityGesture(DragGesture(minimumDistance: 0)
                 .onChanged { value in
+                    hasWritten = true
                     let x = value.location.x / max(geometry.size.width, 1)
                     let y = value.location.y / max(geometry.size.height, 1)
                     currentStroke.append(CGPoint(x: min(max(x, 0), 1), y: min(max(y, 0), 1)))
