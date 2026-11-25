@@ -166,23 +166,25 @@ struct ChapterScreen: View {
 
             if let lesson = chapter.lesson {
                 if isAlphabet {
-                    DisclosureGroup {
-                        VStack(alignment: .leading, spacing: 12) {
-                            lessonConcepts(lesson)
+                    VStack(alignment: .leading, spacing: 10) {
+                        DisclosureGroup {
+                            VStack(alignment: .leading, spacing: 12) {
+                                lessonConcepts(lesson)
+                            }
+                            .padding(.top, 10)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("문법 설명").font(.headline)
+                                Text("읽는 방향과 알파벳 학습의 기초를 살펴보세요.")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
-                        .padding(.top, 10)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("문법 설명").font(.headline)
-                            Text("읽는 방향과 알파벳 학습의 기초를 살펴보세요.")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
+                        .tint(StudyColor.accent)
+                        .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+                        .accessibilityIdentifier("alphabet-grammar-disclosure")
+                        AlphabetLesson()
                     }
-                    .tint(StudyColor.accent)
-                    .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
-                    .accessibilityIdentifier("alphabet-grammar-disclosure")
-                    AlphabetLesson()
                 } else {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("문법 설명").sectionTitle()
