@@ -92,6 +92,13 @@ struct HomeScreen: View {
 struct CatalogScreen: View {
     let latestAttempts: [Chapter.ID: Attempt]
 
+    private func progress(for chapterID: Chapter.ID) -> Int {
+        guard let attempt = latestAttempts[chapterID], !attempt.questions.isEmpty else { return 0 }
+        let total = attempt.questions.count
+        let answered = min(attempt.answers.count, total)
+        return Int(Double(answered) / Double(total) * 100)
+    }
+
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
@@ -102,6 +109,7 @@ struct CatalogScreen: View {
                         .padding(.top, 14)
                         .accessibilityAddTraits(.isHeader)
                     ForEach(part.chapters) { chapter in
+                        let status = chapter.lesson == nil ? "준비 중" : "진도율 \(progress(for: chapter.id))%"
                         NavigationLink(value: StudyRoute.chapter(chapter.id)) {
                             HStack(spacing: 12) {
                                 Text(String(chapter.id))
@@ -112,13 +120,9 @@ struct CatalogScreen: View {
                                     .accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(chapter.title).font(.headline)
-                                    if let attempt = latestAttempts[chapter.id] {
-                                        Text("최근 \(attempt.score) / \(attempt.questions.count) 정답")
-                                            .font(.caption)
-                                            .foregroundStyle(StudyColor.accent)
-                                    } else if chapter.lesson == nil {
-                                        Text("준비 중").font(.caption).foregroundStyle(.secondary)
-                                    }
+                                    Text(status)
+                                        .font(.caption)
+                                        .foregroundStyle(chapter.lesson == nil ? Color.secondary : StudyColor.accent)
                                 }
                                 Spacer(minLength: 6)
                                 Image(systemName: "chevron.right")
@@ -131,6 +135,7 @@ struct CatalogScreen: View {
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("chapter-\(chapter.id)")
                         .accessibilityLabel(chapter.label)
+                        .accessibilityValue(status)
                     }
                 }
             }
