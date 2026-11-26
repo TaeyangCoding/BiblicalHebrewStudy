@@ -53,7 +53,7 @@ enum StudyRoute: Hashable {
 }
 
 private enum StudyTab: Hashable {
-    case home, grammar, vocabulary, history
+    case home, grammar, vocabulary
 }
 
 struct StudyView: View {
@@ -61,8 +61,6 @@ struct StudyView: View {
     @State private var tab: StudyTab = .home
     @State private var homePath: [StudyRoute] = []
     @State private var grammarPath: [StudyRoute] = []
-    @State private var historyPath: [StudyRoute] = []
-    @State private var vocabularyNavigationID = UUID()
 
     private var attempts: [Attempt] {
         (try? JSONDecoder().decode([Attempt].self, from: storedAttempts)) ?? []
@@ -77,9 +75,7 @@ struct StudyView: View {
             stack(path: $homePath) {
                 HomeScreen(
                     latestAttempts: latestAttempts,
-                    showCatalog: showCatalog,
-                    showVocabulary: { tab = .vocabulary },
-                    showHistory: showHistory
+                    showCatalog: showCatalog
                 )
             }
             .tabItem { Label("홈", systemImage: "house") }
@@ -92,17 +88,11 @@ struct StudyView: View {
             .tag(StudyTab.grammar)
 
             NavigationStack {
-                VocabularyScreen(onShowStudyHistory: showHistory)
+                VocabularyScreen()
             }
-            .id(vocabularyNavigationID)
             .tabItem { Label("단어", systemImage: "bookmark") }
             .tag(StudyTab.vocabulary)
 
-            stack(path: $historyPath) {
-                HistoryScreen(attempts: attempts, showCatalog: showCatalog)
-            }
-            .tabItem { Label("학습 기록", systemImage: "list.bullet.clipboard") }
-            .tag(StudyTab.history)
         }
         .tint(StudyColor.accent)
         .foregroundStyle(StudyColor.ink)
@@ -177,7 +167,7 @@ struct StudyView: View {
                     path.wrappedValue = Array(path.wrappedValue.dropLast()) + [practiceRoute(for: attempt)]
                 }, reviewMissed: {
                     path.wrappedValue = Array(path.wrappedValue.dropLast()) + [.practiceReview(attempt)]
-                }, showHistory: showHistory)
+                })
             }
         case .support:
             StudySupportScreen()
@@ -190,17 +180,6 @@ struct StudyView: View {
         grammarPath.removeAll()
         if tab == .home { homePath.removeAll() }
         tab = .grammar
-    }
-
-    private func showHistory() {
-        switch tab {
-        case .home: homePath.removeAll()
-        case .grammar: grammarPath.removeAll()
-        case .vocabulary: vocabularyNavigationID = UUID()
-        case .history: break
-        }
-        historyPath.removeAll()
-        tab = .history
     }
 
     private func chapter(_ id: Int) -> Chapter? {

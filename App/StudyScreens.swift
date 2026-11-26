@@ -5,8 +5,6 @@ import UIKit
 struct HomeScreen: View {
     let latestAttempts: [Chapter.ID: Attempt]
     let showCatalog: () -> Void
-    let showVocabulary: () -> Void
-    let showHistory: () -> Void
 
     private var nextChapter: Chapter? {
         Part.availableChapters.first { latestAttempts[$0.id] == nil }
@@ -15,8 +13,6 @@ struct HomeScreen: View {
     private var completedCount: Int {
         Part.availableChapters.count { latestAttempts[$0.id] != nil }
     }
-
-    @Environment(\.dynamicTypeSize) private var dynamicType
 
     var body: some View {
         StudyScroll {
@@ -29,42 +25,8 @@ struct HomeScreen: View {
             }
             .foregroundStyle(StudyColor.ink)
 
+            HomeVerse()
             learningPanel
-
-            VStack(alignment: .leading, spacing: 14) {
-                let layout = dynamicType.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
-                    : AnyLayout(HStackLayout(alignment: .top, spacing: 20))
-                layout {
-                    studyLink("문법", subtitle: "주제별 설명과 연습", symbol: "book",
-                              identifier: "catalog-link", action: showCatalog)
-                    studyLink("단어", subtitle: "단어 카드와 복습", symbol: "rectangle.on.rectangle",
-                              identifier: "vocabulary-link", action: showVocabulary)
-                }
-
-                Divider()
-                Button(action: showHistory) {
-                    HStack {
-                        Label("학습 기록", systemImage: "clock.arrow.circlepath")
-                            .font(.subheadline.weight(.semibold))
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
-                            .accessibilityHidden(true)
-                    }
-                    .foregroundStyle(StudyColor.accent)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("history-link")
-            }
-
-            Divider()
-            VStack(alignment: .leading, spacing: 12) {
-                Text("성경 예문").font(.headline).accessibilityAddTraits(.isHeader)
-                ExampleCard(example: .openingVerse, home: true)
-            }
 
             NavigationLink("출처 및 개인정보", value: StudyRoute.support)
                 .font(.footnote)
@@ -135,28 +97,53 @@ struct HomeScreen: View {
         .contentShape(Rectangle())
     }
 
-    private func studyLink(_ title: String, subtitle: String, symbol: String, identifier: String,
-                           action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 5) {
-                HStack {
-                    Image(systemName: symbol).font(.title3)
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
-                }
+}
+
+private struct HomeVerse: View {
+    private let verse = Lesson.Example.openingVerse
+    @State private var copyReceipt: UUID?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HebrewText(value: verse.hebrew)
                 .foregroundStyle(StudyColor.accent)
-                .accessibilityHidden(true)
-                .padding(.bottom, 3)
-                Text(title).font(.headline)
-                Text(subtitle).font(.subheadline)
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2, perform: copy)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint("두 번 탭하면 히브리어를 복사합니다.")
+                .accessibilityAction(named: Text("히브리어 복사"), copy)
+                .accessibilityIdentifier("verse")
+
+            Text(verse.meaning)
+                .font(.subheadline)
+                .foregroundStyle(StudyColor.ink)
+
+            HStack(alignment: .firstTextBaseline) {
+                if let source = verse.source {
+                    Link(verse.reference, destination: source)
+                        .accessibilityHint("Sefaria에서 본문 열기")
+                }
+                Spacer(minLength: 8)
+                if copyReceipt != nil {
+                    Label("복사됨", systemImage: "checkmark")
+                        .foregroundStyle(StudyColor.accent)
+                        .accessibilityIdentifier("home-verse-copied")
+                }
             }
-            .foregroundStyle(StudyColor.ink)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 6)
-            .contentShape(Rectangle())
+            .font(.footnote)
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(identifier)
+        .task(id: copyReceipt) {
+            guard copyReceipt != nil else { return }
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            copyReceipt = nil
+        }
+    }
+
+    private func copy() {
+        UIPasteboard.general.string = verse.hebrew
+        copyReceipt = UUID()
+        AccessibilityNotification.Announcement("히브리어를 복사했습니다").post()
     }
 }
 
@@ -786,20 +773,11 @@ private struct VowelTable: View {
 
 private struct ExampleCard: View {
     let example: Lesson.Example
-    var home = false
     var highlightVowels = false
     var allowsCopy = true
     @State private var copied = false
 
     var body: some View {
-        if home {
-            content
-        } else {
-            content.studyCard(StudyColor.leaf)
-        }
-    }
-
-    private var content: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let source = example.source {
                 Link(example.reference, destination: source)
@@ -809,16 +787,12 @@ private struct ExampleCard: View {
                 Text(example.pronunciation == nil ? example.reference : "모음 소리 비교").font(.subheadline.bold()).foregroundStyle(StudyColor.accent)
             }
 
-            HebrewText(value: example.hebrew, compact: home, highlightVowels: highlightVowels)
-                .accessibilityIdentifier(home ? "verse" : "example-text")
+            HebrewText(value: example.hebrew, highlightVowels: highlightVowels)
+                .accessibilityIdentifier("example-text")
 
             if let pronunciation = example.pronunciation {
                 Text(pronunciation).font(.title2.bold())
                 Text(example.meaning).font(.subheadline).foregroundStyle(.secondary)
-            } else if home {
-                Text(example.meaning)
-                    .font(.subheadline)
-                    .foregroundStyle(StudyColor.ink)
             } else {
                 StudyMixedText(value: example.meaning, relativeTo: .headline, highlightVowels: highlightVowels)
                     .font(.headline)
@@ -836,9 +810,10 @@ private struct ExampleCard: View {
                         .padding(.vertical, 5)
                 }
                 .buttonStyle(.bordered)
-                .accessibilityIdentifier(home ? "copy-home" : "copy-example")
+                .accessibilityIdentifier("copy-example")
             }
         }
+        .studyCard(StudyColor.leaf)
     }
 }
 
@@ -1451,7 +1426,6 @@ struct ResultsScreen: View {
     let attempt: Attempt
     let retry: () -> Void
     let reviewMissed: () -> Void
-    let showHistory: () -> Void
 
     var body: some View {
         StudyScroll {
@@ -1515,9 +1489,6 @@ struct ResultsScreen: View {
             Button("다시 풀기", action: retry)
                 .buttonStyle(RaisedAction())
                 .accessibilityIdentifier("retry-practice")
-            Button("학습 기록 보기", action: showHistory)
-                .buttonStyle(.bordered)
-                .accessibilityIdentifier("history-link")
         }
         .navigationTitle("문제 풀이 결과")
         .navigationBarTitleDisplayMode(.inline)
@@ -1530,47 +1501,6 @@ struct ResultsScreen: View {
                 .buttonStyle(RaisedAction())
                 .accessibilityIdentifier("review-missed")
         }
-    }
-}
-
-struct HistoryScreen: View {
-    let attempts: [Attempt]
-    let showCatalog: () -> Void
-
-    var body: some View {
-        StudyScroll {
-            if attempts.isEmpty {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("아직 공부한 주제가 없습니다").sectionTitle()
-                    Button("첫 주제 보기", action: showCatalog)
-                        .buttonStyle(RaisedAction())
-                        .accessibilityIdentifier("history-first-topic")
-                }
-                .studyCard()
-            } else {
-                ForEach(attempts) { attempt in
-                    if let chapter = Part.chapters.first(where: { $0.id == attempt.chapter }) {
-                        NavigationLink(value: StudyRoute.results(attempt)) {
-                            HStack(alignment: .firstTextBaseline) {
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Text(chapter.label).font(.headline)
-                                    Text(attempt.date.formatted(date: .abbreviated, time: .shortened))
-                                        .font(.caption).foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Text("\(attempt.score) / \(attempt.questions.count)")
-                                    .font(.subheadline.bold().monospacedDigit())
-                                    .foregroundStyle(StudyColor.accent)
-                            }
-                            .studyCard()
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("attempt-\(chapter.id)")
-                    }
-                }
-            }
-        }
-        .navigationTitle("학습 기록")
     }
 }
 

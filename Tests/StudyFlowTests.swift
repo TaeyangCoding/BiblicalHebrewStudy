@@ -52,23 +52,17 @@ final class StudyFlowTests: XCTestCase {
         XCTAssertTrue(element("vowel-recall", in: app).waitForExistence(timeout: 5))
         app.navigationBars.buttons.firstMatch.tap()
 
-        try reveal(element("catalog-link", in: app), in: app).tap()
-        XCTAssertTrue(element("chapter-1", in: app).exists)
-        app.tabBars.buttons["홈"].tap()
-        try reveal(element("vocabulary-link", in: app), in: app).tap()
+        app.tabBars.buttons["문법"].tap()
+        XCTAssertEqual(element("chapter-1", in: app).value as? String, "진도율 100%")
+        app.tabBars.buttons["단어"].tap()
         XCTAssertTrue(element("vocabulary-filter-basic", in: app).exists)
         app.tabBars.buttons["홈"].tap()
-        try reveal(element("history-link", in: app), in: app).tap()
-        try reveal(element("attempt-1", in: app), in: app).tap()
-        XCTAssertEqual(score.label.replacingOccurrences(of: " ", with: ""), "4/5")
-        app.navigationBars.buttons.firstMatch.tap()
-        app.tabBars.buttons["홈"].tap()
+        XCTAssertFalse(app.tabBars.buttons["학습 기록"].exists)
 
         let verse = try reveal(element("verse", in: app), in: app)
         XCTAssertTrue(verse.label.contains("הַשָּׁמַיִם"))
-        let copy = try reveal(element("copy-home", in: app), in: app)
-        copy.tap()
-        XCTAssertTrue(copy.label.contains("복사됨"))
+        verse.doubleTap()
+        XCTAssertTrue(element("home-verse-copied", in: app).exists)
         try reveal(element("study-support", in: app), in: app).tap()
         XCTAssertTrue(app.navigationBars["출처 및 개인정보"].exists)
     }
@@ -431,13 +425,13 @@ final class StudyFlowTests: XCTestCase {
         XCTAssertTrue(score.waitForExistence(timeout: 5))
         let expected = "\(correctCount)/20"
         XCTAssertEqual(score.label.replacingOccurrences(of: " ", with: ""), expected)
-        app.terminate()
-        app.launch()
-        app.tabBars.buttons["학습 기록"].tap()
-        try reveal(element("attempt-2", in: app), in: app).tap()
-        XCTAssertEqual(score.label.replacingOccurrences(of: " ", with: ""), expected)
+        XCTAssertFalse(element("history-link", in: app).exists)
         try reveal(element("review-missed", in: app), in: app).tap()
         XCTAssertTrue(app.staticTexts["문제 1 / \(20 - correctCount)"].exists)
+        app.terminate()
+        app.launch()
+        app.tabBars.buttons["문법"].tap()
+        XCTAssertEqual(element("chapter-2", in: app).value as? String, "진도율 100%")
     }
 
     @MainActor
@@ -579,15 +573,11 @@ final class StudyFlowTests: XCTestCase {
         XCTAssertTrue(verse.waitForExistence(timeout: 5))
         XCTAssertTrue(verse.label.contains("הַשָּׁמַיִם"))
 
-        let copy = element("copy-home", in: app)
-        try reveal(copy, in: app).tap()
-        XCTAssertTrue(copy.label.contains("복사됨"))
+        try reveal(verse, in: app).doubleTap()
+        XCTAssertTrue(element("home-verse-copied", in: app).exists)
         attachScreenshot(of: app, named: "홈 · 창세기 본문")
 
-        for _ in 0..<4 where !element("catalog-link", in: app).isHittable {
-            app.swipeDown()
-        }
-        try reveal(element("catalog-link", in: app), in: app).tap()
+        app.tabBars.buttons["문법"].tap()
         try reveal(element("chapter-1", in: app), in: app).tap()
         try reveal(element("start-practice", in: app), in: app).tap()
 
@@ -612,22 +602,19 @@ final class StudyFlowTests: XCTestCase {
 
         app.terminate()
         app.launch()
-        try reveal(element("history-link", in: app), in: app).tap()
-        try reveal(element("attempt-1", in: app), in: app).tap()
-        XCTAssertTrue(score.waitForExistence(timeout: 5))
-        XCTAssertTrue(score.label.replacingOccurrences(of: " ", with: "").contains("4/5"))
+        app.tabBars.buttons["문법"].tap()
+        XCTAssertEqual(element("chapter-1", in: app).value as? String, "진도율 100%")
 
         app.terminate()
         let freshApp = launchIsolatedApp()
-        try reveal(element("history-link", in: freshApp), in: freshApp).tap()
-        XCTAssertTrue(freshApp.staticTexts["아직 공부한 주제가 없습니다"].waitForExistence(timeout: 5))
-        XCTAssertFalse(element("attempt-1", in: freshApp).exists)
+        freshApp.tabBars.buttons["문법"].tap()
+        XCTAssertEqual(element("chapter-1", in: freshApp).value as? String, "진도율 0%")
     }
 
     @MainActor
     func testAvailableAndUpcomingChaptersHaveDifferentDestinations() throws {
         let app = launchIsolatedApp()
-        try reveal(element("catalog-link", in: app), in: app).tap()
+        app.tabBars.buttons["문법"].tap()
         attachScreenshot(of: app, named: "문법 목록")
 
         try reveal(element("chapter-11", in: app), in: app).tap()
@@ -652,12 +639,12 @@ final class StudyFlowTests: XCTestCase {
         let app = launchIsolatedApp()
         let tabs = app.tabBars.firstMatch
         XCTAssertTrue(tabs.waitForExistence(timeout: 5))
-        for name in ["홈", "문법", "단어", "학습 기록"] {
+        for name in ["홈", "문법", "단어"] {
             XCTAssertTrue(tabs.buttons[name].exists, "Missing tab: \(name)")
         }
 
-        tabs.buttons["학습 기록"].tap()
-        try reveal(element("history-first-topic", in: app), in: app).tap()
+        XCTAssertFalse(tabs.buttons["학습 기록"].exists)
+        tabs.buttons["문법"].tap()
         XCTAssertTrue(app.navigationBars["문법 주제"].waitForExistence(timeout: 5))
 
         tabs.buttons["단어"].tap()
@@ -680,7 +667,7 @@ final class StudyFlowTests: XCTestCase {
             (10, [2, 0, 1]), (11, [0, 2, 1]), (12, [1, 2, 0])
         ]
         let app = launchIsolatedApp()
-        try reveal(element("catalog-link", in: app), in: app).tap()
+        app.tabBars.buttons["문법"].tap()
 
         for (chapter, answers) in chapters {
             try XCTContext.runActivity(named: "\(chapter)장 예문과 문제 풀이") { _ in
@@ -717,10 +704,10 @@ final class StudyFlowTests: XCTestCase {
 
         app.terminate()
         app.launch()
-        try reveal(element("history-link", in: app), in: app).tap()
-        for (chapter, answers) in chapters.reversed() {
-            let attempt = try reveal(element("attempt-\(chapter)", in: app), in: app)
-            XCTAssertTrue(attempt.label.replacingOccurrences(of: " ", with: "").contains("\(answers.count)/\(answers.count)"))
+        app.tabBars.buttons["문법"].tap()
+        for (chapter, _) in chapters {
+            let chapterRow = try reveal(element("chapter-\(chapter)", in: app), in: app)
+            XCTAssertEqual(chapterRow.value as? String, "진도율 100%")
         }
         app.tabBars.buttons["홈"].tap()
         let next = element("home-next-lesson", in: app)

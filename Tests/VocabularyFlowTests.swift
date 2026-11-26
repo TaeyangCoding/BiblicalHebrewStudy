@@ -31,7 +31,7 @@ final class VocabularyFlowTests: XCTestCase {
         app.launchEnvironment["STUDY_TEST_DEFAULTS"] = "VocabularyFlowTests.\(UUID().uuidString)"
         app.launch()
 
-        try reveal("vocabulary-link", in: app).tap()
+        app.tabBars.buttons["단어"].tap()
         XCTAssertTrue(element("vocabulary-practice", in: app).isHittable)
         XCTAssertTrue(element("vocabulary-review", in: app).isHittable)
         XCTAssertTrue(element("vocabulary-scope", in: app).label.contains("60개"))
@@ -100,7 +100,7 @@ final class VocabularyFlowTests: XCTestCase {
 
         app.terminate()
         app.launch()
-        try reveal("vocabulary-link", in: app).tap()
+        app.tabBars.buttons["단어"].tap()
         try reveal("vocabulary-review", in: app).tap()
         try reveal("vocabulary-review-start", in: app).tap()
         let card = element("vocabulary-session-word", in: app)
@@ -109,8 +109,8 @@ final class VocabularyFlowTests: XCTestCase {
 
         _ = try grade(in: app, with: "vocabulary-known")
         _ = try grade(in: app, with: "vocabulary-known")
-        try reveal("vocabulary-summary-history", in: app).tap()
-        XCTAssertTrue(app.staticTexts["아직 공부한 주제가 없습니다"].waitForExistence(timeout: 5))
+        XCTAssertTrue(element("vocabulary-session-complete", in: app).waitForExistence(timeout: 5))
+        XCTAssertFalse(element("vocabulary-summary-history", in: app).exists)
     }
 
     @MainActor

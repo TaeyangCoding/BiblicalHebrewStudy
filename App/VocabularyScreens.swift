@@ -2,7 +2,6 @@ import AVFoundation
 import SwiftUI
 
 struct VocabularyScreen: View {
-    let onShowStudyHistory: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage("vocabularyProgressV1") private var storedProgress = Data()
@@ -42,10 +41,6 @@ struct VocabularyScreen: View {
 
     private var reviewCount: Int {
         VocabularyProgress(storage: storedProgress).reviewWords(from: allWords).count
-    }
-
-    init(onShowStudyHistory: @escaping () -> Void) {
-        self.onShowStudyHistory = onShowStudyHistory
     }
 
     var body: some View {
@@ -223,8 +218,7 @@ struct VocabularyScreen: View {
                 VocabularyPracticeScreen(
                     words: words,
                     returnLabel: "단어 목록으로",
-                    storedProgress: $storedProgress,
-                    onShowStudyHistory: onShowStudyHistory
+                    storedProgress: $storedProgress
                 )
             } label: {
                 PrimaryActionLabel(title: "단어 카드 시작")
@@ -239,8 +233,7 @@ struct VocabularyScreen: View {
             NavigationLink {
                 VocabularyReviewScreen(
                     studyWords: allWords,
-                    storedProgress: $storedProgress,
-                    onShowStudyHistory: onShowStudyHistory
+                    storedProgress: $storedProgress
                 )
             } label: {
                 HStack {
@@ -282,7 +275,6 @@ private enum VocabularyFilter: String, CaseIterable, Identifiable {
 private struct VocabularyReviewScreen: View {
     let studyWords: [VocabularyWord]
     @Binding var storedProgress: Data
-    let onShowStudyHistory: () -> Void
 
     var body: some View {
         let progress = VocabularyProgress(storage: storedProgress)
@@ -306,8 +298,7 @@ private struct VocabularyReviewScreen: View {
                     VocabularyPracticeScreen(
                         words: words.isEmpty ? studyWords : words,
                         returnLabel: "복습 목록으로",
-                        storedProgress: $storedProgress,
-                        onShowStudyHistory: onShowStudyHistory
+                        storedProgress: $storedProgress
                     )
                 }
                 .buttonStyle(RaisedAction())
@@ -466,7 +457,6 @@ private struct PersonalWordEditor: View {
 
 private struct VocabularyPracticeScreen: View {
     let returnLabel: String
-    let onShowStudyHistory: () -> Void
     @Binding private var storedProgress: Data
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -478,13 +468,11 @@ private struct VocabularyPracticeScreen: View {
     @State private var revealed = false
     @State private var speaker = AVSpeechSynthesizer()
 
-    init(words: [VocabularyWord], returnLabel: String, storedProgress: Binding<Data>,
-         onShowStudyHistory: @escaping () -> Void) {
+    init(words: [VocabularyWord], returnLabel: String, storedProgress: Binding<Data>) {
         // A review can change its own ordering, so keep its initial cards for this session.
         _words = State(initialValue: words)
         self.returnLabel = returnLabel
         _storedProgress = storedProgress
-        self.onShowStudyHistory = onShowStudyHistory
     }
 
     var body: some View {
@@ -648,9 +636,6 @@ private struct VocabularyPracticeScreen: View {
                 .buttonStyle(RaisedAction())
                 .accessibilityIdentifier("vocabulary-summary-done")
 
-            Button("학습 기록 보기", action: onShowStudyHistory)
-                .buttonStyle(.bordered)
-                .accessibilityIdentifier("vocabulary-summary-history")
         }
     }
 

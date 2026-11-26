@@ -81,7 +81,7 @@ final class VocabularyPhotoFlowTests: XCTestCase {
 
     @MainActor
     private func openPersonalWords(in app: XCUIApplication) throws {
-        try reveal("vocabulary-link", in: app).tap()
+        app.tabBars.buttons["단어"].tap()
         try reveal("vocabulary-filter-mine", in: app).tap()
     }
 
