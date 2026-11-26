@@ -39,6 +39,7 @@ enum StudyRoute: Hashable {
     case practice(Chapter.ID)
     case chapterGrammar(Chapter.ID)
     case chapterLearning(Chapter.ID)
+    case irregularNouns
     case alphabetLearning
     case alphabetQuiz(AlphabetQuizMode, AlphabetGroup)
     case practiceReview(Attempt)
@@ -135,6 +136,8 @@ struct StudyView: View {
             if let chapter = chapter(id), let lesson = chapter.lesson {
                 ChapterLearningScreen(chapter: chapter, lesson: lesson)
             }
+        case .irregularNouns:
+            IrregularNounScreen()
         case .alphabetLearning:
             AlphabetLearningScreen()
         case .alphabetQuiz(let mode, let group):
@@ -291,9 +294,15 @@ struct HebrewText: View {
         }
         if let endingStart {
             var styled = AttributedString(value)
-            let scalars = styled.unicodeScalars
-            let start = scalars.index(scalars.startIndex, offsetBy: endingStart)
-            styled[start..<styled.endIndex].foregroundColor = StudyColor.error
+            let indices = Array(styled.unicodeScalars.indices) + [styled.endIndex]
+            let scalars = Array(value.unicodeScalars)
+            let ending = scalars[endingStart...]
+            let firstLetter = ending.firstIndex { (0x05D0...0x05EA).contains($0.value) } ?? scalars.endIndex
+            for offset in ending.indices {
+                if offset >= firstLetter || !NounEndingExample.isConsonantPoint(scalars[offset]) {
+                    styled[indices[offset]..<indices[offset + 1]].foregroundColor = StudyColor.error
+                }
+            }
             return Text(styled).accessibilityLabel(Text(value))
         }
         if highlightVowels || vowelOffset != nil {

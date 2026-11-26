@@ -738,7 +738,7 @@ final class StudyFlowTests: XCTestCase {
         let types = [
             "מֶלֶךְ": "남성 단수", "בֵּן": "남성 단수", "ִים": "남성 복수", "וֹת": "여성 복수",
             "ָה": "여성 단수", "ֶת": "여성 단수", "ַת": "여성 단수",
-            "ִית": "여성 단수", "וּת": "여성 단수",
+            "ִית": "여성 단수", "וּת": "여성 단수", "ַיִם": "쌍수",
         ]
         let submit = element("submit-answer", in: app)
         let feedback = element("practice-feedback", in: app)
@@ -771,6 +771,83 @@ final class StudyFlowTests: XCTestCase {
         app.launch()
         app.tabBars.buttons["문법"].tap()
         XCTAssertEqual(element("chapter-4", in: app).value as? String, "진도율 100%")
+    }
+
+    @MainActor
+    func testNounDualFormsAndRetry() throws {
+        let app = launchIsolatedApp()
+        try openNounChapter(in: app)
+        try reveal(element("chapter-grammar", in: app), in: app).tap()
+        _ = try reveal(app.staticTexts["날의 단수·복수·쌍수"], in: app)
+        XCTAssertTrue(app.staticTexts["요마임 · 이틀"].exists)
+        attachScreenshot(of: app, named: "4장 · 쌍수 비교")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        try reveal(element("noun-quiz-dual", in: app), in: app).tap()
+        XCTAssertTrue(app.navigationBars["쌍수 구별"].exists)
+        let submit = element("submit-answer", in: app)
+        let feedback = element("practice-feedback", in: app)
+        let ending = "ַיִם".unicodeScalars
+        var answers = Set<String>()
+        for index in 0..<10 {
+            XCTAssertTrue(app.staticTexts["문제 \(index + 1) / 10"].exists)
+            let options = (0..<4).map { element("option-\($0)", in: app) }
+            let matching = options.filter {
+                let scalars = $0.label.unicodeScalars.filter { $0.value != 0x05BC }
+                return scalars.suffix(ending.count).elementsEqual(ending)
+            }
+            XCTAssertEqual(matching.count, 1)
+            let option = try XCTUnwrap(matching.first)
+            XCTAssertTrue(answers.insert(option.label).inserted)
+            option.tap()
+            submit.tap()
+            XCTAssertTrue(feedback.label.hasPrefix("정답"))
+            if index == 0 { attachScreenshot(of: app, named: "4장 · 쌍수 문제") }
+            submit.tap()
+        }
+        XCTAssertEqual(element("result-score", in: app).label.replacingOccurrences(of: " ", with: ""), "10/10")
+        try reveal(element("retry-practice", in: app), in: app).tap()
+        XCTAssertTrue(app.navigationBars["쌍수 구별"].exists)
+        XCTAssertTrue(app.staticTexts["문제 1 / 10"].exists)
+    }
+
+    @MainActor
+    func testIrregularNounReferenceAndCopy() throws {
+        let app = launchIsolatedApp()
+        try openNounChapter(in: app)
+        let irregular = try reveal(element("noun-irregular-link", in: app), in: app)
+        let learning = element("chapter-learning", in: app)
+        XCTAssertLessThan(irregular.frame.midY, learning.frame.midY)
+        irregular.tap()
+        XCTAssertTrue(app.navigationBars["불규칙 명사 정리"].exists)
+        XCTAssertTrue(app.staticTexts["단수와 복수 비교"].exists)
+        let singular = app.staticTexts["단수"].firstMatch
+        let plural = app.staticTexts["복수"].firstMatch
+        XCTAssertTrue(singular.isHittable)
+        XCTAssertTrue(plural.isHittable)
+        XCTAssertLessThan(plural.frame.maxX, app.frame.maxX)
+        attachScreenshot(of: app, named: "4장 · 불규칙 명사 정리")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        try reveal(learning, in: app).tap()
+        let hebrew = app.descendants(matching: .any).matching(identifier: "example-text").firstMatch
+        try reveal(hebrew, in: app).doubleTap()
+        XCTAssertTrue(element("example-copied", in: app).exists)
+        XCTAssertFalse(element("copy-example", in: app).exists)
+        app.navigationBars.buttons.firstMatch.tap()
+
+    }
+
+    @MainActor
+    private func openNounChapter(in app: XCUIApplication) throws {
+        app.tabBars.buttons["문법"].tap()
+        let chapter = try reveal(element("chapter-4", in: app), in: app)
+        if chapter.frame.midY > app.frame.maxY - 120 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.80))
+                .press(forDuration: 0.08,
+                       thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.56)))
+        }
+        chapter.tap()
     }
 
     @MainActor

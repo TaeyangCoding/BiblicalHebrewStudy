@@ -115,15 +115,19 @@ struct GrammarGuide {
                     .init("בָּנִים", "아들들 · 남성 복수", reading: "바님"),
                     .init("בָּנוֹת", "딸들 · 여성 복수", reading: "바노트"),
                   ]),
-            .init(title: "쌍수와 어미의 예외",
-                  body: "두 손처럼 짝을 이루는 것은 쌍수 어미 ־ַיִם으로 표현하는 경우가 많습니다. 어미는 성을 짐작하는 단서입니다. 예외가 있으므로 단어의 성과 복수형을 함께 기억하고, 필요하면 사전이나 함께 쓰인 형용사를 확인하세요. ‘도시들’은 ־ִים으로 끝나는 여성 명사의 복수형입니다.",
+            .init(title: "쌍수는 둘이나 한 쌍을 나타내요",
+                  body: "쌍수 어미 ַיִם은 손·눈·발처럼 짝을 이루는 신체 부위와 날·해·길이 같은 일부 단위에 붙습니다. 예를 들어 몇 날인지는 정하지 않은 יָמִים과 달리, יוֹמַיִם은 이틀을 뜻합니다. 남성과 여성 명사에 같은 어미가 쓰이므로 어미만 보고 성을 판단할 수는 없습니다.",
                   examples: [
-                    .init("יָדַיִם", "두 손 · 쌍수", reading: "야다임"),
+                    .init("שְׁנָתַיִם", "두 해 · 쌍수", reading: "쉬나타임"),
+                  ]),
+            .init(title: "끝모양이 같아도 낱말과 문맥을 보세요",
+                  body: "짝을 이루는 신체 부위는 문맥에 따라 꼭 ‘두’라고 옮길 필요가 없습니다. 또 מַיִם ‘물’이나 שָׁמַיִם ‘하늘’처럼 쌍수와 비슷한 끝모양이 굳어진 말도 있습니다. 복수 어미가 명사의 성과 어긋나는 경우도 있으므로 성과 수를 따로 확인하세요.",
+                  examples: [
                     .init("עָרִים", "도시들 · ־ִים으로 끝나는 여성 복수"),
                   ]),
         ],
         summary: "단수와 복수를 한 쌍으로 익히고 성도 함께 확인하세요. 짝을 이루는 대상을 만나면 쌍수 어미를 찾아보세요.",
-        pages: "58~60쪽, 63쪽, 66쪽"
+        pages: "58–61쪽, 63쪽, 66쪽"
     )
 
     private static let chapter5 = Self(
@@ -363,11 +367,13 @@ extension GrammarGuide {
             let label: String
             let first: Cell
             let second: Cell
+            let note: String?
 
-            init(_ label: String, _ first: Cell, _ second: Cell) {
+            init(_ label: String, _ first: Cell, _ second: Cell, note: String? = nil) {
                 self.label = label
                 self.first = first
                 self.second = second
+                self.note = note
             }
         }
 
@@ -378,6 +384,48 @@ extension GrammarGuide {
         let rows: [Row]
         let note: String
     }
+
+    static let irregularNouns = Comparison(
+        title: "단수와 복수 비교",
+        columnLabel: "뜻·성",
+        firstLabel: "단수",
+        secondLabel: "복수",
+        rows: [
+            .init("아버지 · 남성",
+                  .init("אָב", reading: "아브"),
+                  .init("אָבוֹת", reading: "아보트", ending: "וֹת"),
+                  note: "남성 명사에 보통 여성 복수에서 보는 ־וֹת가 붙습니다."),
+            .init("해, 년 · 여성",
+                  .init("שָׁנָה", reading: "샤나", ending: "ָה"),
+                  .init("שָׁנִים", reading: "샤님", ending: "ִים"),
+                  note: "여성 단수 어미 ־ָה가 사라지고 보통 남성 복수에서 보는 ־ִים이 붙습니다."),
+            .init("도시 · 여성",
+                  .init("עִיר", reading: "이르"),
+                  .init("עָרִים", reading: "아림", ending: "ִים"),
+                  note: "여성 단수에 별도 어미가 없고, 복수는 어간의 모양이 달라지면서 ־ִים으로 끝납니다."),
+            .init("돌 · 여성",
+                  .init("אֶבֶן", reading: "에벤"),
+                  .init("אֲבָנִים", reading: "아바님", ending: "ִים"),
+                  note: "여성 단수에 별도 어미가 없습니다. 복수에는 ־ִים이 붙고 어간의 모음도 바뀝니다."),
+            .init("땅 · 여성",
+                  .init("אֶרֶץ", reading: "에레츠"),
+                  .init("אֲרָצוֹת", reading: "아라초트", ending: "וֹת"),
+                  note: "흔히 여성으로 쓰이는 명사이며 단수에 여성 어미가 없습니다. 복수는 ־וֹת를 취하고 어간 모음도 바뀝니다."),
+            .init("남자, 사람 · 남성",
+                  .init("אִישׁ", reading: "이쉬"),
+                  .init("אֲנָשִׁים", reading: "아나쉼", ending: "ִים"),
+                  note: "자주 쓰이는 복수형에서는 어간의 자음까지 바뀌며 ־ִים으로 끝납니다."),
+            .init("여자, 아내 · 여성",
+                  .init("אִשָּׁה", reading: "이샤", ending: "ָה"),
+                  .init("נָשִׁים", reading: "나쉼", ending: "ִים"),
+                  note: "단수형은 ־ָה, 복수형은 ־ִים으로 끝납니다. 복수에서는 어간이 크게 바뀝니다."),
+            .init("율법, 가르침 · 여성",
+                  .init("תּוֹרָה", reading: "토라", ending: "ָה"),
+                  .init("תּוֹרֹת", reading: "토로트", ending: "ֹת"),
+                  note: "복수 어미의 바브를 생략해 적은 성경 철자입니다. תּוֹרוֹת와 같은 복수형으로 읽습니다. 사전에서는 단수 תּוֹרָה로 찾습니다."),
+        ],
+        note: "새 명사는 단수형, 성, 복수형을 함께 외워 두세요."
+    )
 
     static let comparisons: [Chapter.ID: Comparison] = [
         // §4.2, 4.5 · 58–60쪽
@@ -441,7 +489,7 @@ extension GrammarGuide {
             "중복점이 있으면 겹친 자음을 두 음절에 나눕니다. 약다게쉬는 자음을 겹치게 하지 않습니다.",
         ]),
         4: .init(pages: "65쪽 §4.9", points: [
-            "명사는 남성·여성으로 나뉘고, 수는 단수·복수·쌍수로 구별합니다. 드물게 두 성으로 쓰이는 명사도 있습니다.",
+            "명사의 수에는 단수·복수·쌍수가 있습니다. 쌍수의 대표 어미 ַיִם은 남성과 여성에 공통으로 쓰입니다.",
             "기본형에서 남성 단수는 대개 별도 어미가 없고, 남성 복수는 ־ִים이 대표적입니다. 여성 단수는 주로 ־ָה, 여성 복수는 주로 ־וֹת로 끝납니다.",
             "익숙한 어미와 실제 성이 다른 명사도 있고, 복수에서 어간이나 모음이 바뀌기도 합니다. 사전에서 단수 기본형을 찾아 확인하세요.",
         ]),

@@ -101,17 +101,13 @@ struct HomeScreen: View {
 
 private struct HomeVerse: View {
     private let verse = Lesson.Example.openingVerse
-    @State private var copyReceipt: UUID?
+    @State private var copied = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HebrewText(value: verse.hebrew)
                 .foregroundStyle(Color.primary)
-                .contentShape(Rectangle())
-                .onTapGesture(count: 2, perform: copy)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityHint("두 번 탭하면 히브리어를 복사합니다.")
-                .accessibilityAction(named: Text("히브리어 복사"), copy)
+                .modifier(HebrewCopyGesture(value: verse.hebrew, copied: $copied))
                 .accessibilityIdentifier("verse")
 
             Text(verse.meaning)
@@ -124,7 +120,7 @@ private struct HomeVerse: View {
                         .accessibilityHint("Sefaria에서 본문 열기")
                 }
                 Spacer(minLength: 8)
-                if copyReceipt != nil {
+                if copied {
                     Label("복사됨", systemImage: "checkmark")
                         .foregroundStyle(StudyColor.accent)
                         .accessibilityIdentifier("home-verse-copied")
@@ -132,17 +128,34 @@ private struct HomeVerse: View {
             }
             .font(.footnote)
         }
-        .task(id: copyReceipt) {
-            guard copyReceipt != nil else { return }
-            try? await Task.sleep(for: .seconds(2))
-            guard !Task.isCancelled else { return }
-            copyReceipt = nil
-        }
+    }
+}
+
+private struct HebrewCopyGesture: ViewModifier {
+    let value: String
+    @Binding var copied: Bool
+    @State private var receipt: UUID?
+
+    func body(content: Content) -> some View {
+        content
+            .contentShape(Rectangle())
+            .onTapGesture(count: 2, perform: copy)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("두 번 탭하면 히브리어를 복사합니다.")
+            .accessibilityAction { copy() }
+            .accessibilityAction(named: Text("히브리어 복사"), copy)
+            .task(id: receipt) {
+                guard receipt != nil else { return }
+                try? await Task.sleep(for: .seconds(2))
+                guard !Task.isCancelled else { return }
+                copied = false
+            }
     }
 
     private func copy() {
-        UIPasteboard.general.string = verse.hebrew
-        copyReceipt = UUID()
+        UIPasteboard.general.string = value
+        copied = true
+        receipt = UUID()
         AccessibilityNotification.Announcement("히브리어를 복사했습니다").post()
     }
 }
@@ -230,6 +243,10 @@ struct ChapterScreen: View {
                     if isAlphabet {
                         AlphabetLesson()
                     } else {
+                        if chapter.id == 4 {
+                            StudyRouteCard("불규칙 명사 정리", description: "성·수와 끝모양이 달라지는 예 비교",
+                                           icon: "text.book.closed", route: .irregularNouns, id: "noun-irregular-link")
+                        }
                         if chapter.id != 2 {
                             StudyRouteCard("\(chapter.id)장 학습", description: "성경 예문과 형태 분석 보기",
                                            icon: "book", route: .chapterLearning(chapter.id), id: "chapter-learning")
@@ -433,7 +450,7 @@ struct ChapterGrammarScreen: View {
             if chapter.id == 2 {
                 vowelIntroduction
                 VowelReference()
-                LessonExamples(examples: lesson.examples, showsPronunciation: true)
+                LessonExamples(examples: lesson.examples, showsPronunciation: true, copyStyle: .none)
             } else if let guide {
                 Text(guide.intro).font(.body)
                 if chapter.id == 4 {
@@ -513,6 +530,7 @@ struct ChapterGrammarScreen: View {
 
 private struct GrammarComparisonTable: View {
     let comparison: GrammarGuide.Comparison
+    var copiesForms = false
     @ScaledMetric(relativeTo: .subheadline) private var labelWidth = 64.0
     @ScaledMetric(relativeTo: .subheadline) private var formWidth = 96.0
 
@@ -532,8 +550,17 @@ private struct GrammarComparisonTable: View {
                         GridRow(alignment: .top) {
                             Text(row.label).font(.subheadline)
                                 .frame(width: labelWidth, alignment: .leading)
-                            cell(row.first, label: comparison.firstLabel)
-                            cell(row.second, label: comparison.secondLabel)
+                            ComparisonHebrewCell(cell: row.first, label: comparison.firstLabel,
+                                                 width: formWidth, copies: copiesForms)
+                            ComparisonHebrewCell(cell: row.second, label: comparison.secondLabel,
+                                                 width: formWidth, copies: copiesForms)
+                        }
+                        if let note = row.note {
+                            Text(note).font(.caption)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(width: labelWidth + 2 * formWidth + 16, alignment: .leading)
+                                .gridCellColumns(3)
+                                .gridCellUnsizedAxes(.horizontal)
                         }
                     }
                 }
@@ -544,17 +571,50 @@ private struct GrammarComparisonTable: View {
         .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
     }
 
-    private func cell(_ cell: GrammarGuide.Comparison.Cell, label: String) -> some View {
+}
+
+private struct ComparisonHebrewCell: View {
+    let cell: GrammarGuide.Comparison.Cell
+    let label: String
+    let width: CGFloat
+    let copies: Bool
+    @State private var copied = false
+
+    var body: some View {
         VStack(alignment: .trailing, spacing: 2) {
-            HebrewText(value: cell.hebrew, compact: true, endingStart: cell.endingStart)
+            let hebrew = HebrewText(value: cell.hebrew, compact: true, endingStart: cell.endingStart)
                 .foregroundStyle(Color.primary)
+            if copies {
+                hebrew.modifier(HebrewCopyGesture(value: cell.hebrew, copied: $copied))
+            } else {
+                hebrew
+            }
             if let reading = cell.reading {
                 Text(reading).font(.caption)
             }
+            if copied {
+                Text("복사됨").font(.caption).foregroundStyle(StudyColor.accent)
+            }
         }
-        .frame(width: formWidth, alignment: .trailing)
-        .accessibilityElement(children: .combine)
+        .frame(width: width, alignment: .trailing)
+        .accessibilityElement(children: copies ? .contain : .combine)
         .accessibilityHint(label)
+    }
+}
+
+struct IrregularNounScreen: View {
+    var body: some View {
+        StudyScroll(background: Color(uiColor: .systemGroupedBackground)) {
+            Text("불규칙 명사 정리").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+            Text("끝모양은 성을 짐작하는 단서입니다. 성·단수형·복수형을 함께 익혀 두세요.")
+            GrammarComparisonTable(comparison: GrammarGuide.irregularNouns, copiesForms: true)
+            Text("참고 · 『베이직 히브리어 문법』 60–63쪽")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            LessonSources(showsVerseNote: false)
+        }
+        .navigationTitle("불규칙 명사 정리")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -563,36 +623,43 @@ private struct NounEndingTable: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("기본 어미 비교").sectionTitle()
             Text("어미는 낱말 끝에 붙는 부분입니다. 아래 예시에서는 어미만 빨간색입니다.")
-            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 11) {
-                GridRow {
-                    Text("성과 수")
-                    Text("예시 · 한글 읽기")
-                }
-                .font(.caption.bold())
+            formsTable(NounEndingExample.all)
 
-                ForEach(NounEndingExample.all, id: \.form) { example in
-                    Divider().gridCellUnsizedAxes(.horizontal)
-                    GridRow {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(example.form.rawValue).font(.subheadline.bold())
-                            if example.form == .masculineSingular {
-                                Text("∅ · 어미 없음").font(.caption)
-                            }
+            Text("날의 단수·복수·쌍수").font(.headline).accessibilityAddTraits(.isHeader)
+            formsTable(NounEndingExample.dayForms)
+        }
+        .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+        .accessibilityIdentifier("noun-ending-table")
+    }
+
+    private func formsTable(_ examples: [NounEndingExample]) -> some View {
+        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 11) {
+            GridRow {
+                Text("성과 수")
+                Text("예시 · 한글 읽기")
+            }
+            .font(.caption.bold())
+
+            ForEach(examples, id: \.form) { example in
+                Divider().gridCellUnsizedAxes(.horizontal)
+                GridRow {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(example.form.rawValue).font(.subheadline.bold())
+                        if example.form == .masculineSingular {
+                            Text("∅ · 어미 없음").font(.caption)
                         }
-                        VStack(alignment: .trailing, spacing: 2) {
-                            HebrewText(value: example.hebrew, compact: true, endingStart: example.endingStart)
-                                .foregroundStyle(Color.primary)
-                            Text("\(example.reading) · \(example.meaning)")
-                                .font(.caption)
-                                .foregroundStyle(StudyColor.ink)
-                                .multilineTextAlignment(.trailing)
-                        }
+                    }
+                    VStack(alignment: .trailing, spacing: 2) {
+                        HebrewText(value: example.hebrew, compact: true, endingStart: example.endingStart)
+                            .foregroundStyle(Color.primary)
+                        Text("\(example.reading) · \(example.meaning)")
+                            .font(.caption)
+                            .foregroundStyle(StudyColor.ink)
+                            .multilineTextAlignment(.trailing)
                     }
                 }
             }
         }
-        .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
-        .accessibilityIdentifier("noun-ending-table")
     }
 }
 
@@ -602,7 +669,8 @@ struct ChapterLearningScreen: View {
 
     var body: some View {
         StudyScroll(background: Color(uiColor: .systemGroupedBackground)) {
-            LessonExamples(examples: lesson.examples, showsPronunciation: false)
+            LessonExamples(examples: lesson.examples, showsPronunciation: false,
+                           copyStyle: chapter.id == 4 ? .doubleTap : .button)
             LessonSources(showsVerseNote: true)
         }
         .navigationTitle("\(chapter.id)장 학습")
@@ -613,6 +681,7 @@ struct ChapterLearningScreen: View {
 private struct LessonExamples: View {
     let examples: [Lesson.Example]
     let showsPronunciation: Bool
+    let copyStyle: ExampleCard.CopyStyle
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -624,7 +693,7 @@ private struct LessonExamples: View {
             }
             ForEach(examples.indices, id: \.self) { index in
                 ExampleCard(example: examples[index], highlightVowels: showsPronunciation,
-                            allowsCopy: !showsPronunciation)
+                            copyStyle: copyStyle)
             }
         }
     }
@@ -883,9 +952,11 @@ private struct VowelTable: View {
 }
 
 private struct ExampleCard: View {
+    enum CopyStyle { case none, button, doubleTap }
+
     let example: Lesson.Example
     var highlightVowels = false
-    var allowsCopy = true
+    var copyStyle = CopyStyle.button
     @State private var copied = false
 
     var body: some View {
@@ -898,8 +969,19 @@ private struct ExampleCard: View {
                 Text(example.pronunciation == nil ? example.reference : "모음 소리 비교").font(.subheadline.bold()).foregroundStyle(StudyColor.accent)
             }
 
-            HebrewText(value: example.hebrew, highlightVowels: highlightVowels)
+            let hebrew = HebrewText(value: example.hebrew, highlightVowels: highlightVowels)
                 .accessibilityIdentifier("example-text")
+            if copyStyle == .doubleTap {
+                hebrew.modifier(HebrewCopyGesture(value: example.hebrew, copied: $copied))
+                if copied {
+                    Label("복사됨", systemImage: "checkmark")
+                        .font(.caption)
+                        .foregroundStyle(StudyColor.accent)
+                        .accessibilityIdentifier("example-copied")
+                }
+            } else {
+                hebrew
+            }
 
             if let pronunciation = example.pronunciation {
                 Text(pronunciation).font(.title2.bold())
@@ -911,7 +993,7 @@ private struct ExampleCard: View {
                     .font(.subheadline)
             }
 
-            if allowsCopy {
+            if copyStyle == .button {
                 Button {
                     UIPasteboard.general.string = example.hebrew
                     copied = true
