@@ -2,30 +2,75 @@ import XCTest
 
 final class StudyFlowTests: XCTestCase {
     @MainActor
-    func testHomeStartsFirstLessonAndContinuesToNextLesson() throws {
+    func testHomeRoutingAndImmediateGrammarFeedback() throws {
         let app = launchIsolatedApp()
         let next = element("home-next-lesson", in: app)
         let start = element("home-start-lesson", in: app)
         XCTAssertTrue(next.waitForExistence(timeout: 5))
         XCTAssertTrue(next.label.contains("히브리어 알파벳"))
-        XCTAssertEqual(start.label, "1강 시작")
-        attachScreenshot(of: app, named: "홈 · 첫 강의 진입")
+        XCTAssertEqual(start.label, "학습 시작")
+        XCTAssertTrue(app.staticTexts["12장 중 0장 완료"].exists)
+        attachScreenshot(of: app, named: "새 홈 화면")
 
         try reveal(start, in: app).tap()
         XCTAssertTrue(element("alphabet-quiz-name", in: app).waitForExistence(timeout: 5))
         try reveal(element("start-practice", in: app), in: app).tap()
-        for selection in [1, 3, 0, 2, 1] {
-            try reveal(element("option-\(selection)", in: app), in: app).tap()
-            try reveal(element("submit-answer", in: app), in: app).tap()
+        let submit = element("submit-answer", in: app)
+        let feedback = element("practice-feedback", in: app)
+        for (index, selection) in [1, 3, 0, 2, 0].enumerated() {
+            let progress = app.staticTexts["문제 \(index + 1) / 5"]
+            XCTAssertTrue(progress.exists)
+            XCTAssertFalse(feedback.exists)
+            XCTAssertEqual(submit.label, "정답 확인")
+            if index == 0 {
+                try reveal(element("option-0", in: app), in: app).tap()
+            }
+            let option = try reveal(element("option-\(selection)", in: app), in: app)
+            option.tap()
+            let frame = submit.frame
+            submit.tap()
+            XCTAssertTrue(progress.exists)
+            XCTAssertTrue(feedback.exists)
+            XCTAssertTrue(feedback.label.hasPrefix(index == 4 ? "오답" : "정답"))
+            XCTAssertFalse(option.isEnabled)
+            XCTAssertEqual(submit.frame, frame)
+            XCTAssertEqual(submit.label, index == 4 ? "결과 보기" : "다음 문제")
+            if index == 0 { attachScreenshot(of: app, named: "문법 문제 · 정답과 해설") }
+            submit.tap()
         }
-        XCTAssertTrue(element("result-score", in: app).waitForExistence(timeout: 5))
-        app.navigationBars.buttons.firstMatch.tap()
-        app.navigationBars.buttons.firstMatch.tap()
+        let score = element("result-score", in: app)
+        XCTAssertTrue(score.waitForExistence(timeout: 5))
+        XCTAssertEqual(score.label.replacingOccurrences(of: " ", with: ""), "4/5")
+        app.terminate()
+        app.launch()
+
         XCTAssertTrue(next.waitForExistence(timeout: 5))
         XCTAssertTrue(next.label.contains("모음 부호 읽기"))
+        XCTAssertTrue(app.staticTexts["12장 중 1장 완료"].exists)
         XCTAssertEqual(start.label, "이어서 학습")
         try reveal(start, in: app).tap()
         XCTAssertTrue(element("vowel-recall", in: app).waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+
+        try reveal(element("catalog-link", in: app), in: app).tap()
+        XCTAssertTrue(element("chapter-1", in: app).exists)
+        app.tabBars.buttons["홈"].tap()
+        try reveal(element("vocabulary-link", in: app), in: app).tap()
+        XCTAssertTrue(element("vocabulary-filter-basic", in: app).exists)
+        app.tabBars.buttons["홈"].tap()
+        try reveal(element("history-link", in: app), in: app).tap()
+        try reveal(element("attempt-1", in: app), in: app).tap()
+        XCTAssertEqual(score.label.replacingOccurrences(of: " ", with: ""), "4/5")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.tabBars.buttons["홈"].tap()
+
+        let verse = try reveal(element("verse", in: app), in: app)
+        XCTAssertTrue(verse.label.contains("הַשָּׁמַיִם"))
+        let copy = try reveal(element("copy-home", in: app), in: app)
+        copy.tap()
+        XCTAssertTrue(copy.label.contains("복사됨"))
+        try reveal(element("study-support", in: app), in: app).tap()
+        XCTAssertTrue(app.navigationBars["출처 및 개인정보"].exists)
     }
 
     @MainActor
@@ -557,6 +602,7 @@ final class StudyFlowTests: XCTestCase {
 
             try reveal(element("option-\(selection)", in: app), in: app).tap()
             try reveal(submit, in: app).tap()
+            submit.tap()
         }
 
         let score = element("result-score", in: app)
@@ -656,7 +702,9 @@ final class StudyFlowTests: XCTestCase {
                         attachScreenshot(of: app, named: "연습 문제 · 혼합 글꼴")
                     }
                     try reveal(element("option-\(answer)", in: app), in: app).tap()
-                    try reveal(element("submit-answer", in: app), in: app).tap()
+                    let submit = try reveal(element("submit-answer", in: app), in: app)
+                    submit.tap()
+                    submit.tap()
                 }
 
                 let score = element("result-score", in: app)
@@ -675,8 +723,9 @@ final class StudyFlowTests: XCTestCase {
             XCTAssertTrue(attempt.label.replacingOccurrences(of: " ", with: "").contains("\(answers.count)/\(answers.count)"))
         }
         app.tabBars.buttons["홈"].tap()
-        XCTAssertTrue(element("home-lessons-completed", in: app).waitForExistence(timeout: 5))
-        XCTAssertFalse(element("home-start-lesson", in: app).exists)
+        let next = element("home-next-lesson", in: app)
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        XCTAssertTrue(next.label.contains("모음 부호 읽기"))
     }
 
     @MainActor
