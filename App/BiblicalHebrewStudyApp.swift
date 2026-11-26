@@ -266,6 +266,7 @@ struct HebrewText: View {
     var highlightVowels = false
     var vowelOffset: Int?
     var endingStart: Int?
+    var showsStandaloneEnding = false
     @ScaledMetric(relativeTo: .title) private var size = 37.0
 
     var body: some View {
@@ -280,6 +281,14 @@ struct HebrewText: View {
     }
 
     private var text: Text {
+        if showsStandaloneEnding, let first = value.unicodeScalars.first, (0x05B0...0x05BB).contains(first.value) {
+            // Shape the initial mark against an invisible base. The original ending stays unchanged.
+            var styled = AttributedString("א" + value)
+            let scalars = styled.unicodeScalars
+            let afterBase = scalars.index(after: scalars.startIndex)
+            styled[scalars.startIndex..<afterBase].foregroundColor = .clear
+            return Text(styled).accessibilityLabel(Text(value))
+        }
         if let endingStart {
             var styled = AttributedString(value)
             let scalars = styled.unicodeScalars

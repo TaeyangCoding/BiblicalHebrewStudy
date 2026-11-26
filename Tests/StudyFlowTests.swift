@@ -736,9 +736,9 @@ final class StudyFlowTests: XCTestCase {
 
         try reveal(element("noun-quiz-ending", in: app), in: app).tap()
         let types = [
-            "∅": "남성 단수", "־ִים": "남성 복수", "־וֹת": "여성 복수",
-            "־ָה": "여성 단수", "־ֶת": "여성 단수", "־ַת": "여성 단수",
-            "־ִית": "여성 단수", "־וּת": "여성 단수",
+            "מֶלֶךְ": "남성 단수", "בֵּן": "남성 단수", "ִים": "남성 복수", "וֹת": "여성 복수",
+            "ָה": "여성 단수", "ֶת": "여성 단수", "ַת": "여성 단수",
+            "ִית": "여성 단수", "וּת": "여성 단수",
         ]
         let submit = element("submit-answer", in: app)
         let feedback = element("practice-feedback", in: app)

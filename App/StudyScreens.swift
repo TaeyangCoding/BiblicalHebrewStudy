@@ -1411,7 +1411,8 @@ struct PracticeScreen: View {
             }
             if let hebrew = question.hebrew {
                 HebrewText(value: hebrew, centered: chapter.id == 1 && alphabetMode == nil,
-                           highlightVowels: vowelMode == .wordPronunciation, vowelOffset: question.vowelOffset)
+                           highlightVowels: vowelMode == .wordPronunciation, vowelOffset: question.vowelOffset,
+                           showsStandaloneEnding: nounMode == .ending)
                     .studyCard(StudyColor.leaf)
                     .accessibilityIdentifier("practice-hebrew")
             }
@@ -1599,7 +1600,7 @@ struct ResultsScreen: View {
                         let vowelOffset = chapter.id == 2
                             ? Lesson.chapterTwoVowelOffset(prompt: question.prompt, hebrew: hebrew) : nil
                         HebrewText(value: hebrew, compact: true, highlightVowels: attempt.vowelMode == .wordPronunciation,
-                                   vowelOffset: vowelOffset)
+                                   vowelOffset: vowelOffset, showsStandaloneEnding: attempt.nounMode == .ending)
                     }
                     Text("선택한 답").font(.caption).foregroundStyle(.secondary)
                     AnswerText(value: question.options[selection])

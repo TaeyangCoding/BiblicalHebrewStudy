@@ -6,10 +6,10 @@ enum NounForm: String, CaseIterable {
 
     var typicalEndings: [String] {
         switch self {
-        case .masculineSingular: ["∅"]
-        case .masculinePlural: ["־ִים"]
-        case .feminineSingular: ["־ָה", "־ֶת", "־ַת", "־ִית", "־וּת"]
-        case .femininePlural: ["־וֹת"]
+        case .masculineSingular: []
+        case .masculinePlural: ["ִים"]
+        case .feminineSingular: ["ָה", "ֶת", "ַת", "ִית", "וּת"]
+        case .femininePlural: ["וֹת"]
         }
     }
 }
@@ -50,7 +50,7 @@ enum NounQuizMode: String, CaseIterable, Codable, Hashable {
 
     var description: String {
         switch self {
-        case .ending: "기본 어미 보고 성과 수 고르기"
+        case .ending: "단어 기본형과 어미로 성과 수 고르기"
         case .singular: "네 형태 중 단수 하나 고르기"
         case .plural: "제시된 단어의 복수형 고르기"
         }
@@ -62,16 +62,22 @@ enum NounQuizMode: String, CaseIterable, Codable, Hashable {
 
         switch self {
         case .ending:
-            let forms = NounForm.allCases + [.masculineSingular, .masculinePlural]
-            let endings = forms.flatMap { form in form.typicalEndings.map { (form, $0) } }
-            return zip(endings.shuffled(), answerPositions).map { item, position in
-                let (form, ending) = item
-                let wrong = NounForm.allCases.filter { $0 != form }.map(\.rawValue)
-                let explanation = ending == "∅"
-                    ? "∅는 어미가 없다는 뜻입니다. 남성 단수의 대표적인 기본형입니다."
-                    : "\(ending)는 \(form.rawValue)의 대표적인 기본 어미입니다."
-                return question("기본형에서 이 어미는 어느 성과 수에 해당하나요?", ending,
-                                answer: form.rawValue, distractors: wrong, position: position, explanation: explanation)
+            let words = Self.pairs.filter { $0.gender == .masculine }.prefix(2).map { pair in
+                (form: NounForm.masculineSingular, hebrew: pair.singular,
+                 prompt: "이 단어의 기본형은 무슨 성과 수일까요?",
+                 explanation: "\(pair.singular)는 ‘\(pair.meaning)’을 뜻하는 남성 단수 명사입니다.")
+            }
+            let forms = NounForm.allCases + [.masculinePlural]
+            let endings = forms.flatMap { form in
+                form.typicalEndings.map { ending in
+                    (form: form, hebrew: ending, prompt: "기본형에서 이 어미는 어느 성과 수에 해당하나요?",
+                     explanation: "이 모양은 \(form.rawValue)의 대표적인 기본 어미입니다.")
+                }
+            }
+            return zip((words + endings).shuffled(), answerPositions).map { item, position in
+                let wrong = NounForm.allCases.filter { $0 != item.form }.map(\.rawValue)
+                return question(item.prompt, item.hebrew, answer: item.form.rawValue,
+                                distractors: wrong, position: position, explanation: item.explanation)
             }
         case .singular, .plural:
             return zip(Self.pairs.shuffled(), answerPositions).map { pair, position in
