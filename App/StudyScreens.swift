@@ -513,11 +513,11 @@ private struct VowelReference: View {
             VowelSummaryTable(rows: Self.basicSummaryRows)
             Text("—는 해당하는 기본 부호가 없다는 뜻입니다. 히렉-요드와 슈렉처럼 모음 문자가 결합한 형태는 아래 표에서 볼 수 있습니다.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(StudyColor.ink)
 
             Text("모음표").sectionTitle()
             Text("빨간색은 모음 부호입니다. a·e·i·o·u는 소리 계열이고 한글은 가까운 소리를 나타냅니다.")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(StudyColor.ink)
 
             ForEach(HebrewVowel.Category.allCases, id: \.self) { category in
                 Text(category.rawValue).font(.headline).accessibilityAddTraits(.isHeader)
@@ -527,7 +527,7 @@ private struct VowelReference: View {
 
             Text("모음 문자").sectionTitle()
             StudyMixedText(value: "ה(헤), ו(바브), י(요드)는 모음 소리를 나타내는 데에도 쓰입니다. 모음 부호와 이 글자들이 함께 쓰이는 표기를 비교해 보세요.")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(StudyColor.ink)
             Text("모음 문자 요약표").font(.headline).accessibilityAddTraits(.isHeader)
             VowelSummaryTable(rows: Self.vowelLetterRows)
             VowelTable(rows: Self.vowelLetterRows.flatMap(\.entries))
@@ -591,7 +591,7 @@ private struct VowelSummaryTable: View {
                     }
                 }
                 .font(.caption.bold())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(StudyColor.ink)
                 .accessibilityHidden(true)
 
                 ForEach(rows) { row in
@@ -678,7 +678,7 @@ private struct VowelTable: View {
                     Text("계열 · 소리").frame(width: soundWidth, alignment: .trailing)
                 }
                 .font(.caption.bold())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(StudyColor.ink)
                 .accessibilityHidden(true)
                 Divider()
             }
