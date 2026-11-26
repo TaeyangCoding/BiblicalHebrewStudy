@@ -45,6 +45,7 @@ enum StudyRoute: Hashable {
     case alphabetRecall(AlphabetGroup)
     case alphabetWriting(AlphabetGroup)
     case vowelQuiz(VowelQuizMode)
+    case nounQuiz(NounQuizMode)
     case vowelRecall
     case vowelWriting
     case results(Attempt)
@@ -147,6 +148,8 @@ struct StudyView: View {
                                        review: attempt) { save($0, path: path) }
                 } else if let mode = attempt.vowelMode {
                     VowelQuizScreen(chapter: chapter, mode: mode, review: attempt) { save($0, path: path) }
+                } else if let mode = attempt.nounMode {
+                    NounQuizScreen(chapter: chapter, mode: mode, review: attempt) { save($0, path: path) }
                 }
             }
         case .alphabetRecall(let group):
@@ -156,6 +159,10 @@ struct StudyView: View {
         case .vowelQuiz(let mode):
             if let chapter = chapter(2) {
                 VowelQuizScreen(chapter: chapter, mode: mode) { save($0, path: path) }
+            }
+        case .nounQuiz(let mode):
+            if let chapter = chapter(4) {
+                NounQuizScreen(chapter: chapter, mode: mode) { save($0, path: path) }
             }
         case .vowelRecall:
             VowelRecallScreen()
@@ -205,6 +212,7 @@ struct StudyView: View {
             return .alphabetQuiz(mode, attempt.alphabetGroup ?? .all)
         }
         if let mode = attempt.vowelMode { return .vowelQuiz(mode) }
+        if let mode = attempt.nounMode { return .nounQuiz(mode) }
         return .practice(attempt.chapter)
     }
 }
@@ -257,13 +265,11 @@ struct HebrewText: View {
     var centered = false
     var highlightVowels = false
     var vowelOffset: Int?
+    var endingStart: Int?
     @ScaledMetric(relativeTo: .title) private var size = 37.0
 
     var body: some View {
         let pointSize = centered ? size * 1.5 : compact ? size * 0.7 : size
-        let text = (highlightVowels || vowelOffset != nil)
-            ? Text(HebrewVowelHighlight.styled(value, vowelOffset: vowelOffset)).accessibilityLabel(Text(value))
-            : Text(value)
         text
             .font(StudyTypography.hebrewFont.map { .custom($0, fixedSize: pointSize) } ?? .system(size: pointSize))
             .lineSpacing(7)
@@ -271,6 +277,20 @@ struct HebrewText: View {
             .multilineTextAlignment(centered ? .center : .leading)
             .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
             .environment(\.layoutDirection, .rightToLeft)
+    }
+
+    private var text: Text {
+        if let endingStart {
+            var styled = AttributedString(value)
+            let scalars = styled.unicodeScalars
+            let start = scalars.index(scalars.startIndex, offsetBy: endingStart)
+            styled[start..<styled.endIndex].foregroundColor = StudyColor.error
+            return Text(styled).accessibilityLabel(Text(value))
+        }
+        if highlightVowels || vowelOffset != nil {
+            return Text(HebrewVowelHighlight.styled(value, vowelOffset: vowelOffset)).accessibilityLabel(Text(value))
+        }
+        return Text(value)
     }
 }
 

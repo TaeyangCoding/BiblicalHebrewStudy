@@ -445,10 +445,11 @@ struct Attempt: Codable, Hashable, Identifiable {
     let alphabetMode: AlphabetQuizMode?
     let alphabetGroup: AlphabetGroup?
     let vowelMode: VowelQuizMode?
+    let nounMode: NounQuizMode?
 
     init(chapter: Int, answers: [Int], questions: [Lesson.Question],
          alphabetMode: AlphabetQuizMode? = nil, alphabetGroup: AlphabetGroup? = nil,
-         vowelMode: VowelQuizMode? = nil) {
+         vowelMode: VowelQuizMode? = nil, nounMode: NounQuizMode? = nil) {
         self.id = UUID()
         self.chapter = chapter
         self.date = Date()
@@ -457,14 +458,19 @@ struct Attempt: Codable, Hashable, Identifiable {
         self.alphabetMode = alphabetMode
         self.alphabetGroup = alphabetGroup
         self.vowelMode = vowelMode
+        self.nounMode = nounMode
     }
 
     var score: Int {
         zip(answers, questions).filter { $0.0 == $0.1.correct }.count
     }
 
+    private var supportsMissedPractice: Bool {
+        alphabetMode != nil || vowelMode != nil || nounMode != nil
+    }
+
     var missedPracticeQuestions: [Lesson.Question] {
-        guard alphabetMode != nil || vowelMode != nil else { return [] }
+        guard supportsMissedPractice else { return [] }
         return zip(answers, questions).compactMap { answer, question in
             guard answer != question.correct else { return nil }
             let order = question.options.indices.shuffled()
@@ -477,7 +483,7 @@ struct Attempt: Codable, Hashable, Identifiable {
     }
 
     var hasMissedPracticeQuestions: Bool {
-        (alphabetMode != nil || vowelMode != nil) && score < questions.count
+        supportsMissedPractice && score < questions.count
     }
 
     // Keep the questions as answered so later content edits cannot change past results.

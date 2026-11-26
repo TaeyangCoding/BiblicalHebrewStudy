@@ -237,6 +237,12 @@ struct ChapterScreen: View {
                         Text("연습문제").sectionTitle()
                         if chapter.id == 2 {
                             VowelLesson()
+                        } else if chapter.id == 4 {
+                            ForEach(NounQuizMode.allCases, id: \.self) { mode in
+                                StudyRouteCard(mode.title, description: "10문제 · \(mode.description)",
+                                               icon: "checkmark.circle", route: .nounQuiz(mode),
+                                               id: "noun-quiz-\(mode.rawValue)")
+                            }
                         } else {
                             StudyRouteCard("연습 문제 풀기", description: "이 장에서 배운 내용 확인하기",
                                            icon: "checkmark.circle", route: .practice(chapter.id), id: "start-practice",
@@ -418,6 +424,8 @@ struct ChapterGrammarScreen: View {
     let lesson: Lesson
 
     var body: some View {
+        let guide = GrammarGuide.byChapter[chapter.id]
+        let recap = GrammarGuide.recaps[chapter.id]
         StudyScroll(background: Color(uiColor: .systemGroupedBackground)) {
             Text(chapter.title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("grammar-detail-title")
@@ -426,13 +434,14 @@ struct ChapterGrammarScreen: View {
                 vowelIntroduction
                 VowelReference()
                 LessonExamples(examples: lesson.examples, showsPronunciation: true)
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("핵심 정리").sectionTitle()
-                    Text("자음에 붙은 부호를 찾아 소리와 연결하세요. 홀렘과 슈렉은 바브에 찍힌 위치를 보고, 카메츠와 카메츠-하투프는 음절과 강세를 확인하세요.")
-                }
-                .studyCard(StudyColor.leaf)
-            } else if let guide = GrammarGuide.byChapter[chapter.id] {
+            } else if let guide {
                 Text(guide.intro).font(.body)
+                if chapter.id == 4 {
+                    NounEndingTable()
+                }
+                if let comparison = GrammarGuide.comparisons[chapter.id] {
+                    GrammarComparisonTable(comparison: comparison)
+                }
                 ForEach(guide.sections, id: \.title) { section in
                     VStack(alignment: .leading, spacing: 12) {
                         Text(section.title).sectionTitle()
@@ -449,28 +458,45 @@ struct ChapterGrammarScreen: View {
                     }
                     .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
                 }
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("핵심 정리").sectionTitle()
-                    StudyMixedText(value: guide.summary)
-                }
-                .studyCard(StudyColor.leaf)
-
-                if guide.pages.isEmpty {
-                    if let handout = URL(string: "https://hebrew.billmounce.com/BasicsBiblicalHebrew-12.pdf") {
-                        Link("Pratico·Van Pelt · 동사 입문 자료", destination: handout)
-                            .font(.footnote)
-                    }
-                } else if let book = URL(string: "https://product.kyobobook.co.kr/detail/S000221581714") {
-                    Link("『베이직 히브리어 문법』 \(guide.pages)", destination: book)
-                        .font(.footnote)
-                }
             }
 
+            if let points = recap?.points ?? guide.map({ [$0.summary] }) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("핵심 정리").sectionTitle()
+                    ForEach(points, id: \.self) { point in
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text("•").accessibilityHidden(true)
+                            StudyMixedText(value: point)
+                        }
+                    }
+                }
+                .studyCard(StudyColor.leaf)
+            }
+            grammarSource(guide: guide, recap: recap)
             LessonSources(showsVerseNote: chapter.id == 2)
         }
         .navigationTitle("문법 설명")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    @ViewBuilder
+    private func grammarSource(guide: GrammarGuide?, recap: GrammarGuide.Recap?) -> some View {
+        if let guide, guide.pages.isEmpty {
+            if let handout = URL(string: "https://hebrew.billmounce.com/BasicsBiblicalHebrew-12.pdf") {
+                Link("Pratico·Van Pelt · 동사 입문 자료", destination: handout)
+                    .font(.footnote)
+            }
+        } else if let book = URL(string: "https://product.kyobobook.co.kr/detail/S000221581714") {
+            if let guide {
+                Link("『베이직 히브리어 문법』 \(guide.pages)", destination: book)
+                    .font(.footnote)
+            }
+            if let recap {
+                Text("요약 참고 · \(recap.pages)")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
     }
 
     private var vowelIntroduction: some View {
@@ -482,6 +508,91 @@ struct ChapterGrammarScreen: View {
             }
         }
         .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+    }
+}
+
+private struct GrammarComparisonTable: View {
+    let comparison: GrammarGuide.Comparison
+    @ScaledMetric(relativeTo: .subheadline) private var labelWidth = 64.0
+    @ScaledMetric(relativeTo: .subheadline) private var formWidth = 96.0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(comparison.title).sectionTitle()
+            ScrollView(.horizontal) {
+                Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 8) {
+                    GridRow {
+                        Text(comparison.columnLabel).frame(width: labelWidth, alignment: .leading)
+                        Text(comparison.firstLabel).frame(width: formWidth, alignment: .trailing)
+                        Text(comparison.secondLabel).frame(width: formWidth, alignment: .trailing)
+                    }
+                    .font(.caption.bold())
+                    ForEach(comparison.rows, id: \.label) { row in
+                        Divider().gridCellUnsizedAxes(.horizontal)
+                        GridRow(alignment: .top) {
+                            Text(row.label).font(.subheadline)
+                                .frame(width: labelWidth, alignment: .leading)
+                            cell(row.first, label: comparison.firstLabel)
+                            cell(row.second, label: comparison.secondLabel)
+                        }
+                    }
+                }
+            }
+            StudyMixedText(value: comparison.note, relativeTo: .subheadline)
+                .font(.subheadline)
+        }
+        .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+    }
+
+    private func cell(_ cell: GrammarGuide.Comparison.Cell, label: String) -> some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            HebrewText(value: cell.hebrew, compact: true, endingStart: cell.endingStart)
+                .foregroundStyle(Color.primary)
+            if let reading = cell.reading {
+                Text(reading).font(.caption)
+            }
+        }
+        .frame(width: formWidth, alignment: .trailing)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(label)
+    }
+}
+
+private struct NounEndingTable: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("기본 어미 비교").sectionTitle()
+            Text("어미는 낱말 끝에 붙는 부분입니다. 아래 예시에서는 어미만 빨간색입니다.")
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 11) {
+                GridRow {
+                    Text("성과 수")
+                    Text("예시 · 한글 읽기")
+                }
+                .font(.caption.bold())
+
+                ForEach(NounEndingExample.all, id: \.form) { example in
+                    Divider().gridCellUnsizedAxes(.horizontal)
+                    GridRow {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(example.form.rawValue).font(.subheadline.bold())
+                            if example.form == .masculineSingular {
+                                Text("∅ · 어미 없음").font(.caption)
+                            }
+                        }
+                        VStack(alignment: .trailing, spacing: 2) {
+                            HebrewText(value: example.hebrew, compact: true, endingStart: example.endingStart)
+                                .foregroundStyle(Color.primary)
+                            Text("\(example.reading) · \(example.meaning)")
+                                .font(.caption)
+                                .foregroundStyle(StudyColor.ink)
+                                .multilineTextAlignment(.trailing)
+                        }
+                    }
+                }
+            }
+        }
+        .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+        .accessibilityIdentifier("noun-ending-table")
     }
 }
 
@@ -838,6 +949,24 @@ struct AlphabetQuizScreen: View {
     var body: some View {
         PracticeScreen(chapter: chapter, questions: questions, alphabetMode: mode,
                        alphabetGroup: group, speech: speech, submit: submit)
+    }
+}
+
+struct NounQuizScreen: View {
+    let chapter: Chapter
+    let mode: NounQuizMode
+    let submit: (Attempt) -> Void
+    @State private var questions: [Lesson.Question]
+
+    init(chapter: Chapter, mode: NounQuizMode, review: Attempt? = nil, submit: @escaping (Attempt) -> Void) {
+        self.chapter = chapter
+        self.mode = mode
+        self.submit = submit
+        _questions = State(initialValue: review?.missedPracticeQuestions ?? mode.makeQuestions())
+    }
+
+    var body: some View {
+        PracticeScreen(chapter: chapter, questions: questions, nounMode: mode, submit: submit)
     }
 }
 
@@ -1209,6 +1338,7 @@ struct PracticeScreen: View {
     var alphabetMode: AlphabetQuizMode? = nil
     var alphabetGroup: AlphabetGroup? = nil
     var vowelMode: VowelQuizMode? = nil
+    var nounMode: NounQuizMode? = nil
     var speech: AlphabetSpeech? = nil
     let submit: (Attempt) -> Void
     @Environment(\.scenePhase) private var scenePhase
@@ -1251,7 +1381,7 @@ struct PracticeScreen: View {
                 }
             }
         }
-        .navigationTitle(alphabetMode?.title ?? vowelMode?.title ?? "문법 연습")
+        .navigationTitle(alphabetMode?.title ?? vowelMode?.title ?? nounMode?.title ?? "문법 연습")
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear { speech?.stop() }
         .onChange(of: scenePhase) { _, phase in
@@ -1334,7 +1464,8 @@ struct PracticeScreen: View {
                 let updated = answers + [selection]
                 if isLast {
                     submit(Attempt(chapter: chapter.id, answers: updated, questions: questions,
-                                   alphabetMode: alphabetMode, alphabetGroup: alphabetGroup, vowelMode: vowelMode))
+                                   alphabetMode: alphabetMode, alphabetGroup: alphabetGroup, vowelMode: vowelMode,
+                                   nounMode: nounMode))
                 } else {
                     answers = updated
                     self.selection = nil
@@ -1437,8 +1568,8 @@ struct ResultsScreen: View {
                         Text(group.title).font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
-                if let mode = attempt.vowelMode {
-                    Text(mode.title).font(.headline)
+                if let title = attempt.vowelMode?.title ?? attempt.nounMode?.title {
+                    Text(title).font(.headline)
                 }
                 Text("\(attempt.score) / \(attempt.questions.count)")
                     .font(.largeTitle.bold().monospacedDigit())
@@ -1448,7 +1579,7 @@ struct ResultsScreen: View {
             }
             .studyCard(StudyColor.leaf)
 
-            if attempt.vowelMode == .wordPronunciation {
+            if attempt.vowelMode == .wordPronunciation || attempt.nounMode != nil {
                 missedReviewButton
             }
 
@@ -1483,7 +1614,7 @@ struct ResultsScreen: View {
                 .studyCard()
             }
 
-            if attempt.vowelMode != .wordPronunciation {
+            if attempt.vowelMode != .wordPronunciation && attempt.nounMode == nil {
                 missedReviewButton
             }
             Button("다시 풀기", action: retry)

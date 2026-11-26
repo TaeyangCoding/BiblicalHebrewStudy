@@ -662,7 +662,7 @@ final class StudyFlowTests: XCTestCase {
     func testFixedGrammarQuizzesCompleteAndPersist() throws {
         let chapters = [
             (1, [1, 3, 0, 2, 1]), (3, [2, 0, 1]),
-            (4, [0, 1, 2]), (5, [1, 2, 0]), (6, [0, 2, 1]),
+            (5, [1, 2, 0]), (6, [0, 2, 1]),
             (7, [1, 2, 0]), (8, [2, 0, 1]), (9, [1, 2, 0]),
             (10, [2, 0, 1]), (11, [0, 2, 1]), (12, [1, 2, 0])
         ]
@@ -684,10 +684,7 @@ final class StudyFlowTests: XCTestCase {
                 }
 
                 try reveal(element("start-practice", in: app), in: app).tap()
-                for (index, answer) in answers.enumerated() {
-                    if chapter == 4 && index == 2 {
-                        attachScreenshot(of: app, named: "연습 문제 · 혼합 글꼴")
-                    }
+                for answer in answers {
                     try reveal(element("option-\(answer)", in: app), in: app).tap()
                     let submit = try reveal(element("submit-answer", in: app), in: app)
                     submit.tap()
@@ -713,6 +710,67 @@ final class StudyFlowTests: XCTestCase {
         let next = element("home-next-lesson", in: app)
         XCTAssertTrue(next.waitForExistence(timeout: 5))
         XCTAssertTrue(next.label.contains("모음 부호 읽기"))
+    }
+
+    @MainActor
+    func testNounPracticeModesAndReview() throws {
+        let app = launchIsolatedApp()
+        app.tabBars.buttons["문법"].tap()
+        try reveal(element("chapter-4", in: app), in: app).tap()
+        XCTAssertFalse(element("start-practice", in: app).exists)
+        try reveal(element("chapter-grammar", in: app), in: app).tap()
+        XCTAssertTrue(app.staticTexts["기본 어미 비교"].exists)
+        XCTAssertTrue(app.staticTexts["∅ · 어미 없음"].exists)
+        attachScreenshot(of: app, named: "4장 · 기본 어미 비교")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        for (mode, title) in [("singular", "단수 찾기"), ("plural", "단수에서 복수 고르기")] {
+            try reveal(element("noun-quiz-\(mode)", in: app), in: app).tap()
+            XCTAssertTrue(app.navigationBars[title].exists)
+            XCTAssertTrue(app.staticTexts["문제 1 / 10"].exists)
+            let options = (0..<4).map { element("option-\($0)", in: app).label }
+            XCTAssertEqual(Set(options).count, 4)
+            XCTAssertEqual(element("practice-hebrew", in: app).exists, mode == "plural")
+            app.navigationBars.buttons.firstMatch.tap()
+        }
+
+        try reveal(element("noun-quiz-ending", in: app), in: app).tap()
+        let types = [
+            "∅": "남성 단수", "־ִים": "남성 복수", "־וֹת": "여성 복수",
+            "־ָה": "여성 단수", "־ֶת": "여성 단수", "־ַת": "여성 단수",
+            "־ִית": "여성 단수", "־וּת": "여성 단수",
+        ]
+        let submit = element("submit-answer", in: app)
+        let feedback = element("practice-feedback", in: app)
+        for index in 0..<10 {
+            XCTAssertTrue(app.staticTexts["문제 \(index + 1) / 10"].exists)
+            let ending = element("practice-hebrew", in: app).label
+            let answer = try XCTUnwrap(types[ending])
+            let options = (0..<4).map { element("option-\($0)", in: app) }
+            let choice = try XCTUnwrap(options.first { ($0.label == answer) == (index != 0) })
+            choice.tap()
+            XCTAssertEqual(submit.label, "정답 확인")
+            submit.tap()
+            XCTAssertTrue(feedback.label.hasPrefix(index == 0 ? "오답" : "정답"))
+            if index == 0 { attachScreenshot(of: app, named: "4장 · 어미 문제") }
+            submit.tap()
+        }
+        XCTAssertEqual(element("result-score", in: app).label.replacingOccurrences(of: " ", with: ""), "9/10")
+        try reveal(element("review-missed", in: app), in: app).tap()
+        XCTAssertTrue(app.navigationBars["어미로 성·수 맞히기"].exists)
+        XCTAssertTrue(app.staticTexts["문제 1 / 1"].exists)
+        let answer = try XCTUnwrap(types[element("practice-hebrew", in: app).label])
+        let options = (0..<4).map { element("option-\($0)", in: app) }
+        try XCTUnwrap(options.first { $0.label == answer }).tap()
+        submit.tap()
+        submit.tap()
+        XCTAssertEqual(element("result-score", in: app).label.replacingOccurrences(of: " ", with: ""), "1/1")
+        try reveal(element("retry-practice", in: app), in: app).tap()
+        XCTAssertTrue(app.staticTexts["문제 1 / 10"].exists)
+        app.terminate()
+        app.launch()
+        app.tabBars.buttons["문법"].tap()
+        XCTAssertEqual(element("chapter-4", in: app).value as? String, "진도율 100%")
     }
 
     @MainActor
