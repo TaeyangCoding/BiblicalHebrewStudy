@@ -106,7 +106,7 @@ private struct HomeVerse: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HebrewText(value: verse.hebrew)
-                .foregroundStyle(StudyColor.accent)
+                .foregroundStyle(Color.primary)
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2, perform: copy)
                 .accessibilityAddTraits(.isButton)
