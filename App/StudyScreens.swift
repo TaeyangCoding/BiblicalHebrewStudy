@@ -15,22 +15,31 @@ struct HomeScreen: View {
     }
 
     var body: some View {
-        StudyScroll {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("성서 히브리어")
-                    .font(.largeTitle.bold())
-                    .accessibilityAddTraits(.isHeader)
-                Text("글자부터 성경 읽기까지, 한 장씩 익혀 보세요.")
-                    .font(.subheadline)
+        let total = Part.availableChapters.count
+        StudyScroll(spacing: 14) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("성서 히브리어")
+                        .font(.largeTitle.bold())
+                        .accessibilityAddTraits(.isHeader)
+                    Text("글자부터 성경 읽기까지, 한 장씩 익혀 보세요.")
+                        .font(.subheadline)
+                        .foregroundStyle(StudyColor.muted)
+                }
+                Spacer(minLength: 4)
+                StudyCapsuleBadge(
+                    text: "\(completedCount)/\(total)장",
+                    foreground: StudyColor.accent,
+                    background: StudyColor.leaf
+                )
+                .accessibilityHidden(true)
             }
             .foregroundStyle(StudyColor.ink)
 
             HomeVerse()
             learningPanel
-
-            NavigationLink("출처 및 개인정보", value: StudyRoute.support)
-                .font(.footnote)
-                .accessibilityIdentifier("study-support")
+            supportCard
+                .padding(.bottom, 8)
         }
         .toolbar(.hidden, for: .navigationBar)
     }
@@ -39,9 +48,13 @@ struct HomeScreen: View {
         let total = Part.availableChapters.count
         return VStack(alignment: .leading, spacing: 16) {
             if let nextChapter {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("\(nextChapter.id)장")
-                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(completedCount == 0 ? "첫 번째 학습 · \(nextChapter.id)장" : "다음 학습 · \(nextChapter.id)장")
+                        .font(.caption.bold().monospacedDigit())
+                        .foregroundStyle(Color.white.opacity(0.88))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(Color.white.opacity(0.16), in: Capsule())
                     Text(nextChapter.title)
                         .font(.title2.bold())
                 }
@@ -50,17 +63,34 @@ struct HomeScreen: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("home-next-lesson")
             } else {
-                Text("학습 가능한 문법을 모두 마쳤어요")
-                    .font(.title2.bold())
-                    .accessibilityIdentifier("home-lessons-completed")
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("전체 과정 완료")
+                        .font(.caption.bold())
+                        .foregroundStyle(Color.white.opacity(0.85))
+                    Text("학습 가능한 문법을 모두 마쳤어요")
+                        .font(.title2.bold())
+                }
+                .accessibilityIdentifier("home-lessons-completed")
             }
 
-            VStack(alignment: .leading, spacing: 7) {
-                Text("\(total)장 중 \(completedCount)장 완료")
-                    .font(.subheadline.monospacedDigit())
-                ProgressView(value: Double(completedCount), total: Double(total))
-                    .tint(.white)
-                    .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("\(total)장 중 \(completedCount)장 완료")
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(Color.white.opacity(0.92))
+                    Spacer(minLength: 8)
+                    Text("\(Int((Double(completedCount) / Double(max(total, 1))) * 100))%")
+                        .font(.caption.bold().monospacedDigit())
+                        .foregroundStyle(Color.white.opacity(0.82))
+                        .accessibilityHidden(true)
+                }
+                StudyProgressBar(
+                    value: Double(completedCount),
+                    total: Double(total),
+                    fill: .white,
+                    track: Color.white.opacity(0.24),
+                    height: 8
+                )
             }
 
             if let nextChapter {
@@ -68,6 +98,7 @@ struct HomeScreen: View {
                     panelAction(completedCount == 0 ? "학습 시작" : "이어서 학습")
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(completedCount == 0 ? "학습 시작" : "이어서 학습")
                 .accessibilityHint(nextChapter.label)
                 .accessibilityIdentifier("home-start-lesson")
             } else {
@@ -78,7 +109,15 @@ struct HomeScreen: View {
         .foregroundStyle(.white)
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(StudyColor.button, in: RoundedRectangle(cornerRadius: 20))
+        .background(
+            LinearGradient(
+                colors: [StudyColor.button, StudyColor.buttonLip],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ),
+            in: RoundedRectangle(cornerRadius: 22)
+        )
+        .shadow(color: StudyColor.buttonLip.opacity(0.22), radius: 8, y: 4)
     }
 
     private func panelAction(_ title: String) -> some View {
@@ -93,10 +132,43 @@ struct HomeScreen: View {
         .padding(.vertical, 12)
         .frame(minHeight: 50)
         .foregroundStyle(StudyColor.button)
-        .background(.white, in: RoundedRectangle(cornerRadius: 12))
+        .background(.white, in: RoundedRectangle(cornerRadius: 13))
         .contentShape(Rectangle())
     }
 
+    private var supportCard: some View {
+        NavigationLink(value: StudyRoute.support) {
+            HStack(spacing: 12) {
+                Image(systemName: "info.circle")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(StudyColor.muted)
+                    .frame(width: 34, height: 34)
+                    .background(StudyColor.surfaceSecondary, in: RoundedRectangle(cornerRadius: 9))
+                    .accessibilityHidden(true)
+                Text("출처 및 개인정보")
+                    .font(.subheadline)
+                    .foregroundStyle(StudyColor.ink)
+                Spacer(minLength: 6)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(StudyColor.muted)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("study-support")
+        .background(StudyColor.surface, in: RoundedRectangle(cornerRadius: StudyMetrics.cardRadius))
+        .overlay {
+            RoundedRectangle(cornerRadius: StudyMetrics.cardRadius)
+                .strokeBorder(StudyColor.line, lineWidth: 1)
+                .allowsHitTesting(false)
+        }
+        .shadow(color: Color.black.opacity(0.03), radius: 3, y: 1)
+    }
 }
 
 private struct HomeVerse: View {
@@ -104,30 +176,57 @@ private struct HomeVerse: View {
     @State private var copied = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HebrewText(value: verse.hebrew)
-                .foregroundStyle(Color.primary)
-                .modifier(HebrewCopyGesture(value: verse.hebrew, copied: $copied))
-                .accessibilityIdentifier("verse")
-
-            Text(verse.meaning)
-                .font(.subheadline)
-                .foregroundStyle(StudyColor.ink)
-
-            HStack(alignment: .firstTextBaseline) {
-                if let source = verse.source {
-                    Link(verse.reference, destination: source)
-                        .accessibilityHint("Sefaria에서 본문 열기")
-                }
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center, spacing: 8) {
+                StudyCapsuleBadge(
+                    text: "첫 구절 읽기",
+                    foreground: StudyColor.warmAccent,
+                    background: StudyColor.warmTint
+                )
                 Spacer(minLength: 8)
                 if copied {
                     Label("복사됨", systemImage: "checkmark")
+                        .font(.caption.bold())
                         .foregroundStyle(StudyColor.accent)
                         .accessibilityIdentifier("home-verse-copied")
+                } else {
+                    Text("두 번 탭해 복사")
+                        .font(.caption)
+                        .foregroundStyle(StudyColor.muted)
+                        .accessibilityHidden(true)
                 }
             }
-            .font(.footnote)
+
+            HebrewText(value: verse.hebrew, centered: false)
+                .foregroundStyle(StudyColor.ink)
+                .padding(.vertical, 4)
+                .modifier(HebrewCopyGesture(value: verse.hebrew, copied: $copied))
+                .accessibilityIdentifier("verse")
+
+            Divider()
+                .overlay(StudyColor.line)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text(verse.meaning)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(StudyColor.ink)
+                if let source = verse.source {
+                    Link(destination: source) {
+                        HStack(spacing: 4) {
+                            Text(verse.reference)
+                            Image(systemName: "arrow.up.right")
+                                .font(.caption2.weight(.semibold))
+                                .accessibilityHidden(true)
+                        }
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(StudyColor.accent)
+                    }
+                    .accessibilityLabel(verse.reference)
+                    .accessibilityHint("Sefaria에서 본문 열기")
+                }
+            }
         }
+        .studyCard(StudyColor.surface, padding: 18)
     }
 }
 
@@ -170,38 +269,98 @@ struct CatalogScreen: View {
         return Int(Double(answered) / Double(total) * 100)
     }
 
+    private var completedCount: Int {
+        Part.availableChapters.count { latestAttempts[$0.id] != nil }
+    }
+
     var body: some View {
+        let total = Part.availableChapters.count
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 14) {
+            LazyVStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("전체 학습 현황")
+                            .font(.subheadline.bold())
+                            .foregroundStyle(StudyColor.ink)
+                        Spacer(minLength: 8)
+                        Text("\(completedCount) / \(total)장 완료")
+                            .font(.caption.bold().monospacedDigit())
+                            .foregroundStyle(StudyColor.accent)
+                    }
+                    StudyProgressBar(value: Double(completedCount), total: Double(total), height: 8)
+                }
+                .studyCard(StudyColor.surface, padding: 15)
+                .padding(.top, 4)
+
                 ForEach(Part.all) { part in
-                    Text(part.label)
-                        .font(.headline.weight(.bold))
-                        .foregroundStyle(StudyColor.accent)
-                        .padding(.top, 14)
-                        .accessibilityAddTraits(.isHeader)
+                    HStack(spacing: 8) {
+                        StudyCapsuleBadge(
+                            text: "제\(part.id)부",
+                            foreground: StudyColor.accent,
+                            background: StudyColor.leaf
+                        )
+                        Text(part.title)
+                            .font(.headline.bold())
+                            .foregroundStyle(StudyColor.ink)
+                    }
+                    .padding(.top, 14)
+                    .padding(.bottom, 2)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(part.label)
+                    .accessibilityAddTraits(.isHeader)
+
                     ForEach(part.chapters) { chapter in
-                        let status = chapter.lesson == nil ? "준비 중" : "진도율 \(progress(for: chapter.id))%"
+                        let pct = progress(for: chapter.id)
+                        let available = chapter.lesson != nil
+                        let completed = available && pct == 100
+                        let status = available ? "진도율 \(pct)%" : "준비 중"
                         NavigationLink(value: StudyRoute.chapter(chapter.id)) {
-                            HStack(spacing: 12) {
-                                Text(String(chapter.id))
-                                    .font(.subheadline.bold().monospacedDigit())
-                                    .frame(width: 36, height: 36)
-                                    .foregroundStyle(StudyColor.accent)
-                                    .background(StudyColor.leaf, in: RoundedRectangle(cornerRadius: 9))
-                                    .accessibilityHidden(true)
+                            HStack(spacing: 13) {
+                                Group {
+                                    if completed {
+                                        Image(systemName: "checkmark")
+                                            .font(.subheadline.bold())
+                                            .foregroundStyle(.white)
+                                            .frame(width: 38, height: 38)
+                                            .background(StudyColor.button, in: RoundedRectangle(cornerRadius: 11))
+                                    } else {
+                                        Text(String(chapter.id))
+                                            .font(.subheadline.bold().monospacedDigit())
+                                            .frame(width: 38, height: 38)
+                                            .foregroundStyle(available ? StudyColor.accent : StudyColor.muted)
+                                            .background(
+                                                available ? StudyColor.leaf : StudyColor.surfaceSecondary,
+                                                in: RoundedRectangle(cornerRadius: 11)
+                                            )
+                                    }
+                                }
+                                .accessibilityHidden(true)
+
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text(chapter.title).font(.headline)
-                                    Text(status)
-                                        .font(.caption)
-                                        .foregroundStyle(chapter.lesson == nil ? Color.secondary : StudyColor.accent)
+                                    Text(chapter.title)
+                                        .font(.headline)
+                                        .foregroundStyle(available ? StudyColor.ink : StudyColor.muted)
+                                    HStack(spacing: 6) {
+                                        Text(status)
+                                            .font(.caption.weight(.medium).monospacedDigit())
+                                            .foregroundStyle(available ? StudyColor.accent : StudyColor.muted)
+                                        if available && pct > 0 && pct < 100 {
+                                            StudyProgressBar(value: Double(pct), total: 100, height: 4)
+                                                .frame(width: 48)
+                                        }
+                                    }
                                 }
                                 Spacer(minLength: 6)
-                                Image(systemName: "chevron.right")
+                                Image(systemName: available ? "chevron.right" : "clock")
                                     .font(.caption.weight(.semibold))
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(StudyColor.muted)
                                     .accessibilityHidden(true)
                             }
-                            .studyCard()
+                            .studyCard(
+                                available ? StudyColor.surface : StudyColor.surface.opacity(0.65),
+                                border: completed ? StudyColor.accent.opacity(0.35) : StudyColor.line,
+                                padding: 14
+                            )
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("chapter-\(chapter.id)")
@@ -210,9 +369,9 @@ struct CatalogScreen: View {
                     }
                 }
             }
-            .frame(maxWidth: 620)
+            .frame(maxWidth: 640)
             .padding(.horizontal, 20)
-            .padding(.bottom, 20)
+            .padding(.bottom, 24)
             .frame(maxWidth: .infinity)
         }
         .background(StudyColor.canvas.ignoresSafeArea())
@@ -228,16 +387,28 @@ struct ChapterScreen: View {
     private var isAlphabet: Bool { chapter.id == 1 }
 
     var body: some View {
-        StudyScroll(background: chapter.lesson == nil ? StudyColor.canvas : Color(uiColor: .systemGroupedBackground)) {
-            VStack(alignment: .leading, spacing: 6) {
-                if let part, chapter.lesson == nil {
-                    Text("제\(part.id)부 · \(chapter.id)장").font(.subheadline.bold()).foregroundStyle(StudyColor.accent)
+        StudyScroll(spacing: 18) {
+            VStack(alignment: .leading, spacing: 8) {
+                if let part {
+                    StudyCapsuleBadge(
+                        text: "제\(part.id)부 · \(chapter.id)장",
+                        foreground: StudyColor.accent,
+                        background: StudyColor.leaf
+                    )
                 }
-                Text(chapter.title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                Text(chapter.title)
+                    .font(.largeTitle.bold())
+                    .foregroundStyle(StudyColor.ink)
+                    .accessibilityAddTraits(.isHeader)
             }
 
             if chapter.lesson != nil {
                 VStack(alignment: .leading, spacing: 10) {
+                    Text("개념 학습")
+                        .font(.footnote.bold())
+                        .foregroundStyle(StudyColor.muted)
+                        .padding(.leading, 4)
+
                     StudyRouteCard("문법 설명", description: "핵심 규칙과 예시 보기",
                                    icon: "book", route: .chapterGrammar(chapter.id), id: "chapter-grammar")
                     if isAlphabet {
@@ -249,9 +420,11 @@ struct ChapterScreen: View {
                         }
                         if chapter.id != 2 {
                             StudyRouteCard("\(chapter.id)장 학습", description: "성경 예문과 형태 분석 보기",
-                                           icon: "book", route: .chapterLearning(chapter.id), id: "chapter-learning")
+                                           icon: "book.pages", route: .chapterLearning(chapter.id), id: "chapter-learning")
                         }
-                        Text("연습문제").sectionTitle()
+                        Text("연습문제")
+                            .sectionTitle()
+                            .padding(.top, 10)
                         if chapter.id == 2 {
                             VowelLesson()
                         } else if chapter.id == 4 {
@@ -269,17 +442,37 @@ struct ChapterScreen: View {
                 }
 
                 if isAlphabet {
-                    NavigationLink("학습 자료와 출처", value: StudyRoute.support)
-                        .font(.footnote.bold())
-                        .accessibilityIdentifier("study-chapter-sources")
+                    NavigationLink(value: StudyRoute.support) {
+                        HStack {
+                            Label("학습 자료와 출처", systemImage: "info.circle")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(StudyColor.muted)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(StudyColor.muted)
+                                .accessibilityHidden(true)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 12)
+                        .frame(minHeight: 44)
+                        .background(StudyColor.surface, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 12)
+                                .strokeBorder(StudyColor.line, lineWidth: 1)
+                                .allowsHitTesting(false)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("study-chapter-sources")
                 }
             } else {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 14) {
                     Label("준비 중인 주제입니다", systemImage: "book.closed")
                         .sectionTitle()
                         .accessibilityIdentifier("unavailable-title")
                     Text("지금 학습할 수 있는 장은 \(Part.availableChapters.count)개입니다.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(StudyColor.muted)
                     Button("문법 주제 목록으로", action: showCatalog)
                         .buttonStyle(RaisedAction())
                         .accessibilityIdentifier("unavailable-back-to-catalog")
@@ -295,11 +488,13 @@ struct ChapterScreen: View {
 
 private struct AlphabetLesson: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             StudyRouteCard("알파벳 학습", description: "글자 22개와 이름, 문미형 살펴보기",
-                         icon: "book", route: .alphabetLearning, id: "alphabet-learning-link")
+                         icon: "character.book.closed", route: .alphabetLearning, id: "alphabet-learning-link")
 
-            Text("연습문제").sectionTitle()
+            Text("연습문제")
+                .sectionTitle()
+                .padding(.top, 10)
 
             StudyRouteCard("이름 맞히기", description: "글자를 보고 이름 고르기",
                          icon: "textformat", route: .alphabetQuiz(.name, .all),
@@ -337,32 +532,60 @@ private struct StudyRouteCard: View {
 
     var body: some View {
         NavigationLink(value: route) {
-            HStack(spacing: 13) {
+            HStack(spacing: 14) {
                 Image(systemName: icon)
                     .font(.body.weight(.semibold))
-                    .frame(width: 37, height: 37)
-                    .background(.primary.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
+                    .foregroundStyle(recommended ? Color.white : StudyColor.accent)
+                    .frame(width: 40, height: 40)
+                    .background(
+                        recommended ? Color.white.opacity(0.18) : StudyColor.leaf,
+                        in: RoundedRectangle(cornerRadius: 11)
+                    )
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 3) {
                     if recommended {
-                        Text("추천 연습").font(.subheadline.weight(.medium))
+                        Text("추천 연습")
+                            .font(.caption.bold())
+                            .foregroundStyle(Color.white.opacity(0.86))
                     }
-                    Text(title).font(recommended ? .title3.bold() : .headline)
-                    Text(description).font(.subheadline)
-                        .foregroundStyle(recommended ? Color.white.opacity(0.92) : Color.secondary)
+                    Text(title)
+                        .font(recommended ? .title3.bold() : .headline)
+                        .foregroundStyle(recommended ? Color.white : StudyColor.ink)
+                    Text(description)
+                        .font(.subheadline)
+                        .foregroundStyle(recommended ? Color.white.opacity(0.90) : StudyColor.muted)
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 2)
+                Spacer(minLength: 4)
                 Image(systemName: recommended ? "arrow.right" : "chevron.right")
                     .font(.footnote.weight(.semibold))
+                    .foregroundStyle(recommended ? Color.white : StudyColor.muted)
                     .accessibilityHidden(true)
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-            .foregroundStyle(recommended ? Color.white : Color.primary)
-            .background(recommended ? StudyColor.button : Color(uiColor: .secondarySystemGroupedBackground),
-                        in: RoundedRectangle(cornerRadius: 16))
-            .contentShape(RoundedRectangle(cornerRadius: 16))
+            .padding(15)
+            .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
+            .background {
+                if recommended {
+                    LinearGradient(
+                        colors: [StudyColor.button, StudyColor.buttonLip],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: StudyMetrics.cardRadius))
+                } else {
+                    RoundedRectangle(cornerRadius: StudyMetrics.cardRadius)
+                        .fill(StudyColor.surface)
+                }
+            }
+            .overlay {
+                if !recommended {
+                    RoundedRectangle(cornerRadius: StudyMetrics.cardRadius)
+                        .strokeBorder(StudyColor.line, lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
+            }
+            .shadow(color: Color.black.opacity(recommended ? 0.10 : 0.03), radius: recommended ? 6 : 3, y: recommended ? 3 : 1)
+            .contentShape(RoundedRectangle(cornerRadius: StudyMetrics.cardRadius))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
@@ -373,31 +596,53 @@ private struct StudyRouteCard: View {
 
 struct AlphabetLearningScreen: View {
     var body: some View {
-        StudyScroll(background: Color(uiColor: .systemGroupedBackground)) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("알파벳 학습").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+        StudyScroll(spacing: 16) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("기본 22자와 문미형")
+                    .font(.headline)
+                    .foregroundStyle(StudyColor.ink)
+                    .accessibilityAddTraits(.isHeader)
                 Text("알레프부터 타브까지 기본 글자는 22자입니다. 신과 쉰은 점의 위치로 구별합니다. 다섯 글자는 단어 끝에서 문미형으로 바뀝니다.")
-                    .foregroundStyle(.secondary)
+                    .font(.subheadline)
+                    .foregroundStyle(StudyColor.muted)
             }
+            .studyCard(StudyColor.leaf, border: StudyColor.accent.opacity(0.22), padding: 15)
 
             VStack(spacing: 10) {
                 ForEach(Array(HebrewLetter.all.enumerated()), id: \.element.id) { index, letter in
-                    VStack(spacing: 8) {
-                        ForEach(letter.practiceForms) { form in
+                    VStack(spacing: 10) {
+                        ForEach(Array(letter.practiceForms.enumerated()), id: \.element.id) { formIndex, form in
+                            if formIndex > 0 {
+                                Divider().overlay(StudyColor.line)
+                            }
                             HStack(spacing: 12) {
-                                Text(form.name).font(.headline)
+                                if formIndex == 0 {
+                                    Text(String(format: "%02d", index + 1))
+                                        .font(.caption.bold().monospacedDigit())
+                                        .foregroundStyle(StudyColor.accent)
+                                        .frame(width: 28, height: 28)
+                                        .background(StudyColor.leaf, in: RoundedRectangle(cornerRadius: 8))
+                                        .accessibilityHidden(true)
+                                } else {
+                                    Color.clear.frame(width: 28, height: 28).accessibilityHidden(true)
+                                }
+                                Text(form.name)
+                                    .font(.headline)
+                                    .foregroundStyle(StudyColor.ink)
                                 Spacer(minLength: 4)
                                 if let final = form.final {
                                     VStack(spacing: 2) {
-                                        Text("문미형").font(.subheadline).foregroundStyle(.secondary)
-                                        glyph(final)
+                                        Text("문미형")
+                                            .font(.caption)
+                                            .foregroundStyle(StudyColor.muted)
+                                        glyphChip(final, surface: StudyColor.surfaceSecondary)
                                     }
                                 }
-                                glyph(form.glyph)
+                                glyphChip(form.glyph, surface: StudyColor.leaf)
                             }
                         }
                     }
-                    .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+                    .studyCard(StudyColor.surface, padding: 14)
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("alphabet-learning-letter-\(index + 1)")
                 }
@@ -412,8 +657,12 @@ struct AlphabetLearningScreen: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func glyph(_ text: String) -> some View {
-        HebrewText(value: text, compact: true).fixedSize(horizontal: true, vertical: false)
+    private func glyphChip(_ text: String, surface: Color) -> some View {
+        HebrewText(value: text, compact: true, centered: true, fillsWidth: false)
+            .foregroundStyle(StudyColor.ink)
+            .frame(minWidth: 48, minHeight: 44)
+            .padding(.horizontal, 6)
+            .background(surface, in: RoundedRectangle(cornerRadius: 11))
     }
 }
 
@@ -443,16 +692,29 @@ struct ChapterGrammarScreen: View {
     var body: some View {
         let guide = GrammarGuide.byChapter[chapter.id]
         let recap = GrammarGuide.recaps[chapter.id]
-        StudyScroll(background: Color(uiColor: .systemGroupedBackground)) {
-            Text(chapter.title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("grammar-detail-title")
+        StudyScroll(spacing: 18) {
+            VStack(alignment: .leading, spacing: 6) {
+                StudyCapsuleBadge(
+                    text: "\(chapter.id)장 문법",
+                    foreground: StudyColor.accent,
+                    background: StudyColor.leaf
+                )
+                Text(chapter.title)
+                    .font(.largeTitle.bold())
+                    .foregroundStyle(StudyColor.ink)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("grammar-detail-title")
+            }
 
             if chapter.id == 2 {
                 vowelIntroduction
                 VowelReference()
                 LessonExamples(examples: lesson.examples, showsPronunciation: true, copyStyle: .none)
             } else if let guide {
-                Text(guide.intro).font(.body)
+                Text(guide.intro)
+                    .font(.body)
+                    .foregroundStyle(StudyColor.ink)
+                    .studyCard(StudyColor.surface, padding: 16)
                 if chapter.id == 4 {
                     NounEndingTable()
                 }
@@ -463,31 +725,52 @@ struct ChapterGrammarScreen: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(section.title).sectionTitle()
                         StudyMixedText(value: section.body)
-                        ForEach(section.examples, id: \.hebrew) { example in
-                            VStack(alignment: .leading, spacing: 4) {
-                                HebrewText(value: example.hebrew)
-                                if let reading = example.reading {
-                                    Text(reading).font(.headline)
+                            .foregroundStyle(StudyColor.ink)
+                        if !section.examples.isEmpty {
+                            VStack(alignment: .leading, spacing: 10) {
+                                ForEach(Array(section.examples.enumerated()), id: \.element.hebrew) { idx, example in
+                                    if idx > 0 {
+                                        Divider().overlay(StudyColor.line)
+                                    }
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        HebrewText(value: example.hebrew)
+                                            .foregroundStyle(StudyColor.ink)
+                                        if let reading = example.reading {
+                                            Text(reading)
+                                                .font(.headline)
+                                                .foregroundStyle(StudyColor.accent)
+                                        }
+                                        Text(example.meaning)
+                                            .font(.subheadline)
+                                            .foregroundStyle(StudyColor.muted)
+                                    }
                                 }
-                                Text(example.meaning).font(.subheadline).foregroundStyle(.secondary)
                             }
+                            .padding(14)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(StudyColor.canvas, in: RoundedRectangle(cornerRadius: 12))
                         }
                     }
-                    .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+                    .studyCard(StudyColor.surface)
                 }
             }
 
             if let points = recap?.points ?? guide.map({ [$0.summary] }) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("핵심 정리").sectionTitle()
+                    Label("핵심 정리", systemImage: "bookmark.fill")
+                        .sectionTitle()
+                        .foregroundStyle(StudyColor.accent)
                     ForEach(points, id: \.self) { point in
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text("•").accessibilityHidden(true)
+                            Text("•")
+                                .foregroundStyle(StudyColor.accent)
+                                .accessibilityHidden(true)
                             StudyMixedText(value: point)
+                                .foregroundStyle(StudyColor.ink)
                         }
                     }
                 }
-                .studyCard(StudyColor.leaf)
+                .studyCard(StudyColor.leaf, border: StudyColor.accent.opacity(0.25))
             }
             grammarSource(guide: guide, recap: recap)
             LessonSources(showsVerseNote: chapter.id == 2)
@@ -511,7 +794,7 @@ struct ChapterGrammarScreen: View {
             if let recap {
                 Text("요약 참고 · \(recap.pages)")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(StudyColor.muted)
             }
         }
     }
@@ -520,55 +803,102 @@ struct ChapterGrammarScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("왜 모음 부호를 배울까요?").sectionTitle()
             Text("옛 히브리어 글에서는 주로 자음만 적었습니다. 모음 소리는 있었고, 읽는 사람은 전해 내려온 발음과 문맥을 바탕으로 모음을 채워 읽었습니다. 후대에는 발음을 더 정확히 전하려고 자음의 위나 아래, 글자 안쪽에 부호를 붙였습니다. 이 부호를 익히면 같은 자음도 어떤 모음과 함께 읽는지 알 수 있습니다.")
+                .foregroundStyle(StudyColor.ink)
             ForEach(lesson.concepts, id: \.self) { concept in
                 StudyMixedText(value: concept, highlightVowels: true)
+                    .foregroundStyle(StudyColor.ink)
             }
         }
-        .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+        .studyCard(StudyColor.surface)
     }
 }
 
 private struct GrammarComparisonTable: View {
     let comparison: GrammarGuide.Comparison
     var copiesForms = false
-    @ScaledMetric(relativeTo: .subheadline) private var labelWidth = 64.0
-    @ScaledMetric(relativeTo: .subheadline) private var formWidth = 96.0
+    @Environment(\.dynamicTypeSize) private var dynamicType
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             Text(comparison.title).sectionTitle()
-            ScrollView(.horizontal) {
-                Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 8) {
-                    GridRow {
-                        Text(comparison.columnLabel).frame(width: labelWidth, alignment: .leading)
-                        Text(comparison.firstLabel).frame(width: formWidth, alignment: .trailing)
-                        Text(comparison.secondLabel).frame(width: formWidth, alignment: .trailing)
+
+            if dynamicType.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        Text(comparison.firstLabel)
+                        Spacer()
+                        Text(comparison.secondLabel)
                     }
                     .font(.caption.bold())
+                    .foregroundStyle(StudyColor.muted)
+
                     ForEach(comparison.rows, id: \.label) { row in
-                        Divider().gridCellUnsizedAxes(.horizontal)
-                        GridRow(alignment: .top) {
-                            Text(row.label).font(.subheadline)
-                                .frame(width: labelWidth, alignment: .leading)
-                            ComparisonHebrewCell(cell: row.first, label: comparison.firstLabel,
-                                                 width: formWidth, copies: copiesForms)
-                            ComparisonHebrewCell(cell: row.second, label: comparison.secondLabel,
-                                                 width: formWidth, copies: copiesForms)
-                        }
-                        if let note = row.note {
-                            Text(note).font(.caption)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(width: labelWidth + 2 * formWidth + 16, alignment: .leading)
-                                .gridCellColumns(3)
-                                .gridCellUnsizedAxes(.horizontal)
+                        Divider().overlay(StudyColor.line)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(row.label)
+                                .font(.subheadline.bold())
+                                .foregroundStyle(StudyColor.ink)
+                            HStack(alignment: .top, spacing: 12) {
+                                ComparisonHebrewCell(cell: row.first, label: comparison.firstLabel, copies: copiesForms)
+                                    .frame(maxWidth: .infinity, alignment: .trailing)
+                                ComparisonHebrewCell(cell: row.second, label: comparison.secondLabel, copies: copiesForms)
+                                    .frame(maxWidth: .infinity, alignment: .trailing)
+                            }
+                            if let note = row.note {
+                                StudyMixedText(value: note, relativeTo: .subheadline)
+                                    .font(.footnote)
+                                    .foregroundStyle(StudyColor.muted)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                     }
                 }
+            } else {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(comparison.columnLabel)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(comparison.firstLabel)
+                            .frame(minWidth: 78, alignment: .trailing)
+                        Text(comparison.secondLabel)
+                            .frame(minWidth: 88, alignment: .trailing)
+                    }
+                    .font(.caption.bold())
+                    .foregroundStyle(StudyColor.muted)
+
+                    ForEach(comparison.rows, id: \.label) { row in
+                        Divider().overlay(StudyColor.line)
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(alignment: .top, spacing: 8) {
+                                Text(row.label)
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(StudyColor.ink)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                ComparisonHebrewCell(cell: row.first, label: comparison.firstLabel, copies: copiesForms)
+                                    .frame(minWidth: 78, alignment: .trailing)
+                                ComparisonHebrewCell(cell: row.second, label: comparison.secondLabel, copies: copiesForms)
+                                    .frame(minWidth: 88, alignment: .trailing)
+                            }
+                            if let note = row.note {
+                                StudyMixedText(value: note, relativeTo: .subheadline)
+                                    .font(.footnote)
+                                    .foregroundStyle(StudyColor.muted)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
+                }
             }
+
+            Divider().overlay(StudyColor.line)
             StudyMixedText(value: comparison.note, relativeTo: .subheadline)
                 .font(.subheadline)
+                .foregroundStyle(StudyColor.muted)
         }
-        .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+        .studyCard(StudyColor.surface)
     }
 
 }
@@ -576,27 +906,27 @@ private struct GrammarComparisonTable: View {
 private struct ComparisonHebrewCell: View {
     let cell: GrammarGuide.Comparison.Cell
     let label: String
-    let width: CGFloat
     let copies: Bool
     @State private var copied = false
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 2) {
-            let hebrew = HebrewText(value: cell.hebrew, compact: true, endingStart: cell.endingStart)
-                .foregroundStyle(Color.primary)
+            let hebrew = HebrewText(value: cell.hebrew, compact: true, fillsWidth: false, endingStart: cell.endingStart)
+                .foregroundStyle(StudyColor.ink)
             if copies {
                 hebrew.modifier(HebrewCopyGesture(value: cell.hebrew, copied: $copied))
             } else {
                 hebrew
             }
             if let reading = cell.reading {
-                Text(reading).font(.caption)
+                Text(reading)
+                    .font(.caption)
+                    .foregroundStyle(StudyColor.muted)
             }
             if copied {
-                Text("복사됨").font(.caption).foregroundStyle(StudyColor.accent)
+                Text("복사됨").font(.caption.bold()).foregroundStyle(StudyColor.accent)
             }
         }
-        .frame(width: width, alignment: .trailing)
         .accessibilityElement(children: copies ? .contain : .combine)
         .accessibilityHint(label)
     }
@@ -604,13 +934,23 @@ private struct ComparisonHebrewCell: View {
 
 struct IrregularNounScreen: View {
     var body: some View {
-        StudyScroll(background: Color(uiColor: .systemGroupedBackground)) {
-            Text("불규칙 명사 정리").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-            Text("끝모양은 성을 짐작하는 단서입니다. 성·단수형·복수형을 함께 익혀 두세요.")
+        StudyScroll(spacing: 16) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "lightbulb.fill")
+                    .font(.subheadline)
+                    .foregroundStyle(StudyColor.warmAccent)
+                    .padding(.top, 2)
+                    .accessibilityHidden(true)
+                Text("끝모양은 성을 짐작하는 단서입니다. 성·단수형·복수형을 함께 익혀 두세요. 히브리어 단어를 두 번 탭하면 복사됩니다.")
+                    .font(.subheadline)
+                    .foregroundStyle(StudyColor.ink)
+            }
+            .studyCard(StudyColor.warmTint, border: StudyColor.warmAccent.opacity(0.25), padding: 14)
+
             GrammarComparisonTable(comparison: GrammarGuide.irregularNouns, copiesForms: true)
             Text("참고 · 『베이직 히브리어 문법』 60–63쪽")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(StudyColor.muted)
             LessonSources(showsVerseNote: false)
         }
         .navigationTitle("불규칙 명사 정리")
@@ -620,44 +960,58 @@ struct IrregularNounScreen: View {
 
 private struct NounEndingTable: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("기본 어미 비교").sectionTitle()
-            Text("어미는 낱말 끝에 붙는 부분입니다. 아래 예시에서는 어미만 빨간색입니다.")
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("기본 어미 비교").sectionTitle()
+                Text("어미는 낱말 끝에 붙는 부분입니다. 아래 예시에서는 어미만 빨간색입니다.")
+                    .font(.subheadline)
+                    .foregroundStyle(StudyColor.muted)
+            }
             formsTable(NounEndingExample.all)
+
+            Divider().overlay(StudyColor.line).padding(.vertical, 4)
 
             Text("날의 단수·복수·쌍수").font(.headline).accessibilityAddTraits(.isHeader)
             formsTable(NounEndingExample.dayForms)
         }
-        .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+        .studyCard(StudyColor.surface)
         .accessibilityIdentifier("noun-ending-table")
     }
 
     private func formsTable(_ examples: [NounEndingExample]) -> some View {
-        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 11) {
-            GridRow {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
                 Text("성과 수")
+                Spacer()
                 Text("예시 · 한글 읽기")
             }
             .font(.caption.bold())
+            .foregroundStyle(StudyColor.muted)
 
             ForEach(examples, id: \.form) { example in
-                Divider().gridCellUnsizedAxes(.horizontal)
-                GridRow {
+                Divider().overlay(StudyColor.line)
+                HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(example.form.rawValue).font(.subheadline.bold())
+                        Text(example.form.rawValue)
+                            .font(.subheadline.bold())
+                            .foregroundStyle(StudyColor.ink)
                         if example.form == .masculineSingular {
-                            Text("∅ · 어미 없음").font(.caption)
+                            Text("∅ · 어미 없음")
+                                .font(.caption)
+                                .foregroundStyle(StudyColor.muted)
                         }
                     }
-                    VStack(alignment: .trailing, spacing: 2) {
-                        HebrewText(value: example.hebrew, compact: true, endingStart: example.endingStart)
-                            .foregroundStyle(Color.primary)
+                    Spacer(minLength: 8)
+                    VStack(alignment: .trailing, spacing: 3) {
+                        HebrewText(value: example.hebrew, compact: true, fillsWidth: false, endingStart: example.endingStart)
+                            .foregroundStyle(StudyColor.ink)
                         Text("\(example.reading) · \(example.meaning)")
                             .font(.caption)
-                            .foregroundStyle(StudyColor.ink)
+                            .foregroundStyle(StudyColor.muted)
                             .multilineTextAlignment(.trailing)
                     }
                 }
+                .padding(.vertical, 2)
             }
         }
     }
@@ -668,7 +1022,7 @@ struct ChapterLearningScreen: View {
     let lesson: Lesson
 
     var body: some View {
-        StudyScroll(background: Color(uiColor: .systemGroupedBackground)) {
+        StudyScroll(spacing: 16) {
             LessonExamples(examples: lesson.examples, showsPronunciation: false,
                            copyStyle: chapter.id == 4 ? .doubleTap : .button)
             LessonSources(showsVerseNote: true)
@@ -783,7 +1137,7 @@ private struct VowelReference: View {
                 }
                 .padding(.top, 8)
             }
-            .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+            .studyCard(StudyColor.surface)
 
             DisclosureGroup("발음하는 쉐바와 묵음 쉐바") {
                 VStack(alignment: .leading, spacing: 8) {
@@ -792,11 +1146,11 @@ private struct VowelReference: View {
                 }
                 .padding(.top, 8)
             }
-            .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+            .studyCard(StudyColor.surface)
 
             Text("참고 · 『베이직 히브리어 문법』 36–40쪽, 49쪽")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(StudyColor.muted)
             if let source = URL(string: "https://drbarrick.org/wp-content/uploads/2017/01/B_B_Hebrew_Grammar_2012.pdf") {
                 Link("추가 읽기 · Barrick & Busenitz", destination: source)
                     .font(.footnote)
@@ -829,15 +1183,15 @@ private struct VowelSummaryTable: View {
                     }
                 }
                 .font(.caption.bold())
-                .foregroundStyle(StudyColor.ink)
+                .foregroundStyle(StudyColor.muted)
                 .accessibilityHidden(true)
 
                 ForEach(rows) { row in
-                    Divider().gridCellUnsizedAxes(.horizontal)
+                    Divider().overlay(StudyColor.line).gridCellUnsizedAxes(.horizontal)
                     GridRow(alignment: .top) {
                         VStack(spacing: 2) {
                             if let glyph = row.glyph {
-                                HebrewText(value: glyph, compact: true).fixedSize()
+                                HebrewText(value: glyph, compact: true, fillsWidth: false).fixedSize()
                             }
                             Text(row.title).font(.caption.bold()).multilineTextAlignment(.center)
                         }
@@ -850,7 +1204,7 @@ private struct VowelSummaryTable: View {
                 }
             }
         }
-        .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+        .studyCard(StudyColor.surface)
     }
 
     private func cell(row: Row, sound: HebrewVowel.Sound) -> some View {
@@ -859,12 +1213,12 @@ private struct VowelSummaryTable: View {
             if entries.isEmpty {
                 Text("—")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(StudyColor.muted)
                     .accessibilityHidden(true)
             }
             ForEach(entries) { entry in
                 VStack(spacing: 2) {
-                    HebrewText(value: entry.glyph, compact: true, highlightVowels: true)
+                    HebrewText(value: entry.glyph, compact: true, fillsWidth: false, highlightVowels: true)
                         .fixedSize(horizontal: true, vertical: false)
                     Text(entry.name)
                         .font(.caption)
@@ -916,12 +1270,15 @@ private struct VowelTable: View {
                     Text("계열 · 소리").frame(width: soundWidth, alignment: .trailing)
                 }
                 .font(.caption.bold())
-                .foregroundStyle(StudyColor.ink)
+                .foregroundStyle(StudyColor.muted)
                 .accessibilityHidden(true)
-                Divider()
+                Divider().overlay(StudyColor.line)
             }
 
-            ForEach(rows) { row in
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                if index > 0 {
+                    Divider().overlay(StudyColor.line.opacity(0.6))
+                }
                 Group {
                     if dynamicType.isAccessibilitySize {
                         VStack(alignment: .leading, spacing: 4) {
@@ -933,7 +1290,9 @@ private struct VowelTable: View {
                         HStack(spacing: 12) {
                             Text(row.name).frame(maxWidth: .infinity, alignment: .leading)
                             glyph(row).frame(width: glyphWidth)
-                            Text(row.sound).frame(width: soundWidth, alignment: .trailing)
+                            Text(row.sound)
+                                .foregroundStyle(StudyColor.muted)
+                                .frame(width: soundWidth, alignment: .trailing)
                         }
                         .font(.subheadline)
                     }
@@ -942,11 +1301,11 @@ private struct VowelTable: View {
                 .accessibilityIdentifier("vowel-learning-row-\(row.name)")
             }
         }
-        .studyCard(Color(uiColor: .secondarySystemGroupedBackground))
+        .studyCard(StudyColor.surface)
     }
 
     private func glyph(_ row: Row) -> some View {
-        HebrewText(value: row.glyph, compact: true, highlightVowels: true)
+        HebrewText(value: row.glyph, compact: true, fillsWidth: false, highlightVowels: true)
             .fixedSize(horizontal: true, vertical: false)
     }
 }
@@ -960,37 +1319,69 @@ private struct ExampleCard: View {
     @State private var copied = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let source = example.source {
-                Link(example.reference, destination: source)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 8) {
+                if let source = example.source {
+                    Link(destination: source) {
+                        HStack(spacing: 4) {
+                            Text(example.reference)
+                            Image(systemName: "arrow.up.right")
+                                .font(.caption2.weight(.semibold))
+                                .accessibilityHidden(true)
+                        }
+                        .font(.caption.bold())
+                        .foregroundStyle(StudyColor.accent)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(StudyColor.leaf, in: Capsule())
+                    }
+                    .accessibilityLabel(example.reference)
                     .accessibilityHint("Sefaria에서 본문 열기")
-                    .font(.subheadline.bold())
-            } else {
-                Text(example.pronunciation == nil ? example.reference : "모음 소리 비교").font(.subheadline.bold()).foregroundStyle(StudyColor.accent)
+                } else {
+                    StudyCapsuleBadge(
+                        text: example.pronunciation == nil ? example.reference : "모음 소리 비교",
+                        foreground: StudyColor.accent,
+                        background: StudyColor.leaf
+                    )
+                }
+                Spacer(minLength: 8)
+                if copyStyle == .doubleTap {
+                    if copied {
+                        Label("복사됨", systemImage: "checkmark")
+                            .font(.caption.bold())
+                            .foregroundStyle(StudyColor.accent)
+                            .accessibilityIdentifier("example-copied")
+                    } else {
+                        Text("두 번 탭해 복사")
+                            .font(.caption)
+                            .foregroundStyle(StudyColor.muted)
+                            .accessibilityHidden(true)
+                    }
+                }
             }
 
             let hebrew = HebrewText(value: example.hebrew, highlightVowels: highlightVowels)
+                .foregroundStyle(StudyColor.ink)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(StudyColor.canvas, in: RoundedRectangle(cornerRadius: 12))
                 .accessibilityIdentifier("example-text")
             if copyStyle == .doubleTap {
                 hebrew.modifier(HebrewCopyGesture(value: example.hebrew, copied: $copied))
-                if copied {
-                    Label("복사됨", systemImage: "checkmark")
-                        .font(.caption)
-                        .foregroundStyle(StudyColor.accent)
-                        .accessibilityIdentifier("example-copied")
-                }
             } else {
                 hebrew
             }
 
             if let pronunciation = example.pronunciation {
-                Text(pronunciation).font(.title2.bold())
-                Text(example.meaning).font(.subheadline).foregroundStyle(.secondary)
+                Text(pronunciation).font(.title2.bold()).foregroundStyle(StudyColor.ink)
+                Text(example.meaning).font(.subheadline).foregroundStyle(StudyColor.muted)
             } else {
                 StudyMixedText(value: example.meaning, relativeTo: .headline, highlightVowels: highlightVowels)
                     .font(.headline)
+                    .foregroundStyle(StudyColor.ink)
                 StudyMixedText(value: example.analysis, relativeTo: .subheadline, highlightVowels: highlightVowels)
                     .font(.subheadline)
+                    .foregroundStyle(StudyColor.muted)
             }
 
             if copyStyle == .button {
@@ -1000,13 +1391,14 @@ private struct ExampleCard: View {
                     AccessibilityNotification.Announcement("히브리어를 복사했습니다").post()
                 } label: {
                     Label(copied ? "복사됨" : "히브리어 복사", systemImage: copied ? "checkmark" : "doc.on.doc")
-                        .padding(.vertical, 5)
+                        .font(.subheadline.weight(.medium))
+                        .padding(.vertical, 4)
                 }
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier("copy-example")
             }
         }
-        .studyCard(StudyColor.leaf)
+        .studyCard(StudyColor.surface)
     }
 }
 
@@ -1174,68 +1566,107 @@ private struct RecallPracticeScreen: View {
     }
 
     var body: some View {
-        StudyScroll {
+        StudyScroll(spacing: 16) {
             PracticeOrderPicker(mode: mode).accessibilityIdentifier("\(identifier)-order")
             if let card = current {
-                Text("\(isVowel ? "카드" : "글자") \(index + 1) / \(cards.count)")
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                Text(isVowel ? "이름, 한글 소리, 분류를 떠올려 보세요." : "이 글자의 이름을 먼저 말해 보세요.")
-                    .sectionTitle()
-                if let context = card.context {
-                    Text(context).foregroundStyle(.secondary)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(isVowel ? "이름, 한글 소리, 분류를 떠올려 보세요." : "이 글자의 이름을 먼저 말해 보세요.")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(StudyColor.muted)
+                    Spacer(minLength: 8)
+                    StudyCapsuleBadge(
+                        text: "\(isVowel ? "카드" : "글자") \(index + 1) / \(cards.count)",
+                        foreground: StudyColor.accent,
+                        background: StudyColor.leaf
+                    )
                 }
-                VStack(spacing: 8) {
+
+                if let context = card.context {
+                    Text(context)
+                        .font(.subheadline)
+                        .foregroundStyle(StudyColor.muted)
+                }
+
+                VStack(spacing: 12) {
                     HebrewText(value: card.glyph, centered: true, vowelOffset: card.vowelOffset)
+                        .foregroundStyle(StudyColor.ink)
+                        .padding(.vertical, revealed ? 8 : 28)
                         .accessibilityIdentifier("\(identifier)-\(isVowel ? "example" : "glyph")")
                     if revealed {
-                        Text(card.name).font(.title2.bold())
+                        Divider().overlay(StudyColor.accent.opacity(0.2))
+                        Text(card.name)
+                            .font(.title2.bold())
+                            .foregroundStyle(StudyColor.ink)
+                            .frame(maxWidth: .infinity)
                             .accessibilityIdentifier("\(identifier)-answer")
                         if let sound = card.sound {
-                            Text(sound).font(.title3)
+                            Text(sound)
+                                .font(.title3.weight(.semibold))
+                                .foregroundStyle(StudyColor.accent)
                         }
                         ForEach(card.details, id: \.self) { detail in
-                            Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                            StudyCapsuleBadge(
+                                text: detail,
+                                foreground: StudyColor.accent,
+                                background: StudyColor.surface
+                            )
                         }
                         if let explanation = card.explanation {
                             StudyMixedText(value: explanation, relativeTo: .subheadline)
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(StudyColor.muted)
                                 .multilineTextAlignment(.center)
                         }
                         if let spelling = card.spelling {
-                            HebrewText(value: spelling, compact: true)
+                            HebrewText(value: spelling, compact: true, centered: true, fillsWidth: false)
+                                .foregroundStyle(StudyColor.ink)
                                 .fixedSize(horizontal: true, vertical: false)
                         }
                     }
                 }
                 .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity, minHeight: 230)
+                .studyCard(
+                    revealed ? StudyColor.leaf : StudyColor.surface,
+                    border: revealed ? StudyColor.accent.opacity(0.35) : StudyColor.line,
+                    padding: 22
+                )
             } else {
-                Text(isVowel ? "모음 카드 완료" : "이름 말하기 완료").sectionTitle()
-                    .accessibilityIdentifier("\(identifier)-complete")
-                Text("학습한 형태 \(cards.count)개")
-                Button("처음부터 다시 보기") {
-                    ordering.restart()
-                    index = 0
-                    revealed = false
+                VStack(alignment: .leading, spacing: 14) {
+                    Label(isVowel ? "모음 카드 완료" : "이름 말하기 완료", systemImage: "checkmark.circle.fill")
+                        .sectionTitle()
+                        .foregroundStyle(StudyColor.accent)
+                        .accessibilityIdentifier("\(identifier)-complete")
+                    Text("학습한 형태 \(cards.count)개를 모두 확인했습니다.")
+                        .foregroundStyle(StudyColor.muted)
+                    Button("처음부터 다시 보기") {
+                        ordering.restart()
+                        index = 0
+                        revealed = false
+                    }
+                    .buttonStyle(RaisedAction())
                 }
-                .buttonStyle(.bordered)
+                .studyCard(StudyColor.leaf, border: StudyColor.accent.opacity(0.25))
             }
         }
+        .sensoryFeedback(.selection, trigger: revealed)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if current != nil {
-                Button(revealed ? "다음" : "정답 보기") {
-                    if revealed {
-                        revealed = false
-                        index += 1
-                    } else {
-                        revealed = true
+                VStack(spacing: 0) {
+                    Divider().overlay(StudyColor.line)
+                    Button(revealed ? "다음" : "정답 보기") {
+                        if revealed {
+                            revealed = false
+                            index += 1
+                        } else {
+                            revealed = true
+                        }
                     }
+                    .buttonStyle(RaisedAction())
+                    .accessibilityIdentifier("\(identifier)-action")
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 10)
                 }
-                .buttonStyle(RaisedAction())
-                .accessibilityIdentifier("\(identifier)-action")
-                .padding(.horizontal, 20)
-                .padding(.vertical, 8)
                 .background(StudyColor.canvas)
             }
         }
@@ -1280,39 +1711,65 @@ struct HandwritingScreen: View {
     private var identifier: String { isVowel ? "vowel-writing" : "alphabet-writing" }
 
     var body: some View {
-        StudyScroll(horizontalPadding: 14) {
+        StudyScroll(horizontalPadding: 14, spacing: 14) {
             PracticeOrderPicker(mode: mode).accessibilityIdentifier("\(identifier)-order")
             if finished {
-                Text("쓰기 연습 완료").sectionTitle()
-                    .accessibilityIdentifier("\(identifier)-complete")
-                Text(isVowel ? "\(items.count)개 모음 세트를 마쳤습니다." : "\(items.count)개 형태의 쓰기를 마쳤습니다.")
-                Button("처음부터 다시 쓰기") {
-                    ordering.restart()
-                    hasWritten = false
-                    index = 0
-                    finished = false
+                VStack(alignment: .leading, spacing: 14) {
+                    Label("쓰기 연습 완료", systemImage: "checkmark.circle.fill")
+                        .sectionTitle()
+                        .foregroundStyle(StudyColor.accent)
+                        .accessibilityIdentifier("\(identifier)-complete")
+                    Text(isVowel ? "\(items.count)개 모음 세트를 마쳤습니다." : "\(items.count)개 형태의 쓰기를 마쳤습니다.")
+                        .foregroundStyle(StudyColor.muted)
+                    Button("처음부터 다시 쓰기") {
+                        ordering.restart()
+                        hasWritten = false
+                        index = 0
+                        finished = false
+                    }
+                    .buttonStyle(RaisedAction())
                 }
-                .buttonStyle(.borderedProminent)
+                .studyCard(StudyColor.leaf, border: StudyColor.accent.opacity(0.25))
             } else {
-                Text("\(unit) \(index + 1) / \(items.count)")
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                HStack(alignment: .top) {
-                    Text(example.name).sectionTitle()
-                    Spacer(minLength: 8)
-                    VStack(alignment: .trailing, spacing: 6) {
-                        exampleGlyph.fixedSize(horizontal: true, vertical: false)
-                        exampleToggle
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .top, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            StudyCapsuleBadge(
+                                text: "\(unit) \(index + 1) / \(items.count)",
+                                foreground: StudyColor.accent,
+                                background: StudyColor.leaf
+                            )
+                            Text(example.name)
+                                .font(.title2.bold())
+                                .foregroundStyle(StudyColor.ink)
+                                .accessibilityAddTraits(.isHeader)
+                            Text(writingHint)
+                                .font(.footnote)
+                                .foregroundStyle(StudyColor.muted)
+                        }
+                        Spacer(minLength: 8)
+                        VStack(alignment: .trailing, spacing: 6) {
+                            exampleGlyph
+                                .fixedSize(horizontal: true, vertical: false)
+                                .frame(minWidth: 64, minHeight: 54)
+                                .padding(.horizontal, 10)
+                                .background(StudyColor.leaf, in: RoundedRectangle(cornerRadius: 12))
+                            exampleToggle
+                        }
                     }
                 }
-                Text(writingHint).foregroundStyle(.secondary)
+                .studyCard(StudyColor.surface, padding: 14)
 
                 drawingPad
-                HStack {
-                    Button("지우기", action: clearDrawing)
-                        .buttonStyle(.bordered)
-                        .disabled(strokes.isEmpty)
-                        .accessibilityIdentifier("\(identifier)-clear")
+                HStack(spacing: 12) {
+                    Button(action: clearDrawing) {
+                        Label("지우기", systemImage: "eraser")
+                            .frame(minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(strokes.isEmpty)
+                    .accessibilityLabel("지우기")
+                    .accessibilityIdentifier("\(identifier)-clear")
                     Spacer()
                     Button {
                         clearDrawing()
@@ -1322,11 +1779,18 @@ struct HandwritingScreen: View {
                             index += 1
                         }
                     } label: {
-                        Text(isLast ? "쓰기 완료" : "다음 \(unit)")
-                            .foregroundStyle(.white)
+                        HStack(spacing: 6) {
+                            Text(isLast ? "쓰기 완료" : "다음 \(unit)")
+                            Image(systemName: isLast ? "checkmark" : "arrow.right")
+                                .font(.footnote.weight(.semibold))
+                                .accessibilityHidden(true)
+                        }
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 12)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(StudyColor.button)
+                    .accessibilityLabel(isLast ? "쓰기 완료" : "다음 \(unit)")
                     .accessibilityIdentifier("\(identifier)-next")
                 }
                 .controlSize(.large)
@@ -1347,7 +1811,8 @@ struct HandwritingScreen: View {
     }
 
     private var exampleGlyph: some View {
-        HebrewText(value: example.glyph, vowelOffset: example.vowelOffset)
+        HebrewText(value: example.glyph, fillsWidth: false, vowelOffset: example.vowelOffset)
+            .foregroundStyle(StudyColor.ink)
             .opacity(showsExample ? 1 : 0)
             .accessibilityHidden(!showsExample)
             .accessibilityIdentifier("\(identifier)-example")
@@ -1358,6 +1823,7 @@ struct HandwritingScreen: View {
                             : (isVowel ? "모음 예시 보기" : "알파벳 보기")) {
             showsExample.toggle()
         }
+        .font(.caption.weight(.semibold))
         .buttonStyle(.bordered)
         .accessibilityIdentifier("\(identifier)-toggle-example")
     }
@@ -1365,11 +1831,29 @@ struct HandwritingScreen: View {
     private var drawingPad: some View {
         GeometryReader { geometry in
             Canvas { context, size in
+                let guideStyle = StrokeStyle(lineWidth: 1, dash: [5, 5])
+                let guideColor = StudyColor.line
+                var hLine = Path()
+                hLine.move(to: CGPoint(x: 16, y: size.height * 0.5))
+                hLine.addLine(to: CGPoint(x: size.width - 16, y: size.height * 0.5))
+                context.stroke(hLine, with: .color(guideColor), style: guideStyle)
+
+                var vLine = Path()
+                vLine.move(to: CGPoint(x: size.width * 0.5, y: 16))
+                vLine.addLine(to: CGPoint(x: size.width * 0.5, y: size.height - 16))
+                context.stroke(vLine, with: .color(guideColor), style: guideStyle)
+
+                var baseLine = Path()
+                baseLine.move(to: CGPoint(x: 16, y: size.height * 0.74))
+                baseLine.addLine(to: CGPoint(x: size.width - 16, y: size.height * 0.74))
+                context.stroke(baseLine, with: .color(StudyColor.accent.opacity(0.22)),
+                               style: StrokeStyle(lineWidth: 1))
+
                 for stroke in strokes + [currentStroke] {
                     guard let first = stroke.first else { continue }
                     let start = CGPoint(x: first.x * size.width, y: first.y * size.height)
                     if stroke.count == 1 {
-                        let dot = CGRect(x: start.x - 2, y: start.y - 2, width: 4, height: 4)
+                        let dot = CGRect(x: start.x - 2.5, y: start.y - 2.5, width: 5, height: 5)
                         context.fill(Path(ellipseIn: dot), with: .color(StudyColor.ink))
                     } else {
                         var path = Path()
@@ -1378,15 +1862,17 @@ struct HandwritingScreen: View {
                             path.addLine(to: CGPoint(x: point.x * size.width, y: point.y * size.height))
                         }
                         context.stroke(path, with: .color(StudyColor.ink),
-                                       style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+                                       style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round))
                     }
                 }
             }
-            .background(Color(uiColor: .systemBackground))
-            .clipShape(.rect(cornerRadius: 12))
+            .background(StudyColor.surface)
+            .clipShape(.rect(cornerRadius: StudyMetrics.cardRadius))
             .overlay {
-                RoundedRectangle(cornerRadius: 12).strokeBorder(StudyColor.ink.opacity(0.25))
+                RoundedRectangle(cornerRadius: StudyMetrics.cardRadius)
+                    .strokeBorder(StudyColor.line, lineWidth: 1.5)
             }
+            .shadow(color: Color.black.opacity(0.03), radius: 3, y: 1)
             .contentShape(Rectangle())
             .highPriorityGesture(DragGesture(minimumDistance: 0)
                 .onChanged { value in
@@ -1429,6 +1915,8 @@ struct PracticeScreen: View {
     @State private var answers: [Int] = []
     @State private var isChecked = false
     @State private var playedQuestion = false
+    @State private var correctHaptic = 0
+    @State private var wrongHaptic = 0
 
     private var question: Lesson.Question { questions[questionIndex] }
     private var isLast: Bool { questionIndex == questions.count - 1 }
@@ -1446,13 +1934,16 @@ struct PracticeScreen: View {
         Group {
             if listening && speech?.voice == nil {
                 StudyScroll {
-                    Text("히브리어 음성을 사용할 수 없어요").sectionTitle()
-                        .accessibilityIdentifier("alphabet-listen-no-voice")
-                    Text("지금은 글자를 보고 한글 이름을 떠올리는 연습을 할 수 있습니다.")
-                        .foregroundStyle(.secondary)
-                    NavigationLink("이름 말해 보기", value: StudyRoute.alphabetRecall(alphabetGroup ?? .all))
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("alphabet-listen-fallback")
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("히브리어 음성을 사용할 수 없어요").sectionTitle()
+                            .accessibilityIdentifier("alphabet-listen-no-voice")
+                        Text("지금은 글자를 보고 한글 이름을 떠올리는 연습을 할 수 있습니다.")
+                            .foregroundStyle(StudyColor.muted)
+                        NavigationLink("이름 말해 보기", value: StudyRoute.alphabetRecall(alphabetGroup ?? .all))
+                            .buttonStyle(RaisedAction())
+                            .accessibilityIdentifier("alphabet-listen-fallback")
+                    }
+                    .studyCard()
                 }
             } else {
                 ScrollViewReader { scroll in
@@ -1465,6 +1956,9 @@ struct PracticeScreen: View {
         }
         .navigationTitle(alphabetMode?.title ?? vowelMode?.title ?? nounMode?.title ?? "문법 연습")
         .navigationBarTitleDisplayMode(.inline)
+        .sensoryFeedback(.selection, trigger: selection)
+        .sensoryFeedback(.success, trigger: correctHaptic)
+        .sensoryFeedback(.error, trigger: wrongHaptic)
         .onDisappear { speech?.stop() }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { speech?.stop() }
@@ -1472,18 +1966,29 @@ struct PracticeScreen: View {
     }
 
     private var questionBody: some View {
-        StudyScroll {
+        StudyScroll(spacing: 16) {
             VStack(alignment: .leading, spacing: 8) {
-                Text(chapter.label).font(.headline)
-                ProgressView(value: Double(questionIndex + 1), total: Double(questions.count))
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(chapter.label)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(StudyColor.muted)
+                    Spacer(minLength: 8)
+                    Text("문제 \(questionIndex + 1) / \(questions.count)")
+                        .font(.caption.bold().monospacedDigit())
+                        .foregroundStyle(StudyColor.accent)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(StudyColor.leaf, in: Capsule())
+                }
+                StudyProgressBar(value: Double(questionIndex + 1), total: Double(questions.count), height: 6)
                     .accessibilityLabel("연습 진행")
-                Text("문제 \(questionIndex + 1) / \(questions.count)")
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(StudyColor.accent)
             }
 
             StudyMixedText(value: question.prompt, relativeTo: .title2)
-                .sectionTitle()
+                .font(.title3.bold())
+                .foregroundStyle(StudyColor.ink)
+                .accessibilityAddTraits(.isHeader)
+
             if let spokenAnswer {
                 Button(playedQuestion ? "다시 듣기" : "글자 이름 듣기", systemImage: "speaker.wave.2") {
                     if speech?.play(spokenAnswer) == true { playedQuestion = true }
@@ -1492,41 +1997,95 @@ struct PracticeScreen: View {
                 .accessibilityIdentifier("alphabet-listen-play")
             }
             if let hebrew = question.hebrew {
-                HebrewText(value: hebrew, centered: chapter.id == 1 && alphabetMode == nil,
+                HebrewText(value: hebrew, centered: true,
                            highlightVowels: vowelMode == .wordPronunciation, vowelOffset: question.vowelOffset,
                            showsStandaloneEnding: nounMode == .ending)
-                    .studyCard(StudyColor.leaf)
+                    .foregroundStyle(StudyColor.ink)
+                    .padding(.vertical, 12)
+                    .studyCard(StudyColor.leaf, border: StudyColor.accent.opacity(0.25), padding: 18)
                     .accessibilityIdentifier("practice-hebrew")
             }
 
             VStack(spacing: 10) {
                 ForEach(question.options.indices, id: \.self) { index in
+                    let isSelected = selection == index
+                    let isCorrectOption = index == question.correct
+                    let showCorrect = isChecked && isCorrectOption
+                    let showWrong = isChecked && isSelected && !isCorrectOption
+                    let cardFill: Color = showCorrect
+                        ? StudyColor.leaf
+                        : showWrong
+                        ? StudyColor.errorSurface
+                        : isSelected
+                        ? StudyColor.leaf
+                        : StudyColor.surface
+                    let cardBorder: Color = showCorrect
+                        ? StudyColor.accent
+                        : showWrong
+                        ? StudyColor.error
+                        : isSelected
+                        ? StudyColor.accent
+                        : StudyColor.line
+                    let borderWidth: CGFloat = (showCorrect || showWrong || isSelected) ? 1.8 : 1
+                    let iconName: String = showCorrect
+                        ? "checkmark.circle.fill"
+                        : showWrong
+                        ? "xmark.circle.fill"
+                        : isSelected
+                        ? "largecircle.fill.circle"
+                        : "circle"
+                    let iconColor: Color = showWrong
+                        ? StudyColor.error
+                        : (showCorrect || isSelected)
+                        ? StudyColor.accent
+                        : StudyColor.muted.opacity(0.7)
+
                     Button {
                         selection = index
                     } label: {
-                        HStack(spacing: 10) {
-                            Image(systemName: selection == index ? "largecircle.fill.circle" : "circle")
-                                .foregroundStyle(StudyColor.accent)
+                        HStack(spacing: 14) {
+                            Image(systemName: iconName)
+                                .font(.title3)
+                                .foregroundStyle(iconColor)
                                 .accessibilityHidden(true)
                             AnswerText(value: question.options[index])
+                                .foregroundStyle(StudyColor.ink)
+                            Spacer(minLength: 4)
                         }
-                        .studyCard((isChecked ? index == question.correct : selection == index) ? StudyColor.leaf : StudyColor.surface)
+                        .frame(minHeight: 44)
+                        .studyCard(cardFill, border: cardBorder, borderWidth: borderWidth, radius: 15, padding: 14)
+                        .opacity(isChecked && !showCorrect && !showWrong ? 0.55 : 1)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(StudyOptionButtonStyle())
                     .disabled(isChecked || (listening && !playedQuestion))
-                    .accessibilityAddTraits(selection == index ? .isSelected : [])
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                     .accessibilityIdentifier("option-\(index)")
                 }
             }
             if isChecked {
                 let correct = selection == question.correct
-                VStack(alignment: .leading, spacing: 6) {
-                    Label(correct ? "정답" : "오답", systemImage: correct ? "checkmark.circle" : "xmark.circle")
-                        .font(.headline)
-                        .foregroundStyle(correct ? StudyColor.accent : StudyColor.error)
-                    AnswerText(value: question.options[question.correct])
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .center, spacing: 10) {
+                        Label(correct ? "정답" : "오답",
+                              systemImage: correct ? "checkmark.circle.fill" : "xmark.circle.fill")
+                            .font(.headline)
+                            .foregroundStyle(correct ? StudyColor.accent : StudyColor.error)
+                        Spacer(minLength: 8)
+                        AnswerText(value: question.options[question.correct], inline: true)
+                            .foregroundStyle(StudyColor.ink)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 4)
+                            .background(StudyColor.surface, in: RoundedRectangle(cornerRadius: 10))
+                    }
                     StudyMixedText(value: question.explanation)
+                        .font(.subheadline)
+                        .foregroundStyle(StudyColor.ink)
                 }
+                .studyCard(
+                    correct ? StudyColor.leaf : StudyColor.errorSurface,
+                    border: correct ? StudyColor.accent.opacity(0.35) : StudyColor.error.opacity(0.35),
+                    padding: 16
+                )
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier(feedbackIdentifier)
                 .id("practice-feedback")
@@ -1534,34 +2093,42 @@ struct PracticeScreen: View {
         }
         .id(questionIndex)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Button(!isChecked ? "정답 확인" : isLast ? "결과 보기" : "다음 문제") {
-                guard let selection else { return }
-                if !isChecked {
+            VStack(spacing: 0) {
+                Divider().overlay(StudyColor.line)
+                Button(!isChecked ? "정답 확인" : isLast ? "결과 보기" : "다음 문제") {
+                    guard let selection else { return }
+                    if !isChecked {
+                        speech?.stop()
+                        isChecked = true
+                        if selection == question.correct {
+                            correctHaptic += 1
+                        } else {
+                            wrongHaptic += 1
+                        }
+                        let outcome = selection == question.correct ? "정답" : "오답"
+                        AccessibilityNotification.Announcement("\(outcome). \(question.explanation)").post()
+                        return
+                    }
                     speech?.stop()
-                    isChecked = true
-                    let outcome = selection == question.correct ? "정답" : "오답"
-                    AccessibilityNotification.Announcement("\(outcome). \(question.explanation)").post()
-                    return
+                    let updated = answers + [selection]
+                    if isLast {
+                        submit(Attempt(chapter: chapter.id, answers: updated, questions: questions,
+                                       alphabetMode: alphabetMode, alphabetGroup: alphabetGroup, vowelMode: vowelMode,
+                                       nounMode: nounMode))
+                    } else {
+                        answers = updated
+                        self.selection = nil
+                        isChecked = false
+                        playedQuestion = false
+                        questionIndex += 1
+                    }
                 }
-                speech?.stop()
-                let updated = answers + [selection]
-                if isLast {
-                    submit(Attempt(chapter: chapter.id, answers: updated, questions: questions,
-                                   alphabetMode: alphabetMode, alphabetGroup: alphabetGroup, vowelMode: vowelMode,
-                                   nounMode: nounMode))
-                } else {
-                    answers = updated
-                    self.selection = nil
-                    isChecked = false
-                    playedQuestion = false
-                    questionIndex += 1
-                }
+                .buttonStyle(RaisedAction())
+                .disabled(selection == nil)
+                .accessibilityIdentifier("submit-answer")
+                .padding(.horizontal, 20)
+                .padding(.vertical, 10)
             }
-            .buttonStyle(RaisedAction())
-            .disabled(selection == nil)
-            .accessibilityIdentifier("submit-answer")
-            .padding(.horizontal, 20)
-            .padding(.vertical, 8)
             .background(StudyColor.canvas)
         }
     }
@@ -1624,12 +2191,17 @@ struct StudyMixedText: View {
 
 private struct AnswerText: View {
     let value: String
+    var inline = false
 
     var body: some View {
         if StudyMixedText.isStandaloneHebrew(value) {
-            HebrewText(value: value, compact: true)
+            HebrewText(value: value, compact: inline, fillsWidth: false)
+        } else if inline {
+            StudyMixedText(value: value, relativeTo: .subheadline)
+                .font(.subheadline.weight(.semibold))
         } else {
             StudyMixedText(value: value)
+                .font(.body.weight(.medium))
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -1642,59 +2214,111 @@ struct ResultsScreen: View {
     let reviewMissed: () -> Void
 
     var body: some View {
-        StudyScroll {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(chapter.label).font(.subheadline.bold())
+        let ratio = attempt.questions.isEmpty ? 0 : Double(attempt.score) / Double(attempt.questions.count)
+        StudyScroll(spacing: 16) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .center) {
+                    StudyCapsuleBadge(
+                        text: chapter.label,
+                        foreground: Color.white.opacity(0.92),
+                        background: Color.white.opacity(0.18)
+                    )
+                    Spacer(minLength: 8)
+                    Text(ratio, format: .percent.precision(.fractionLength(0)))
+                        .font(.subheadline.bold().monospacedDigit())
+                        .foregroundStyle(Color.white.opacity(0.92))
+                }
                 if let mode = attempt.alphabetMode {
                     Text(mode.title).font(.headline)
                     if let group = attempt.alphabetGroup, group != .all {
-                        Text(group.title).font(.subheadline).foregroundStyle(.secondary)
+                        Text(group.title).font(.subheadline).foregroundStyle(Color.white.opacity(0.85))
                     }
                 }
                 if let title = attempt.vowelMode?.title ?? attempt.nounMode?.title {
                     Text(title).font(.headline)
                 }
                 Text("\(attempt.score) / \(attempt.questions.count)")
-                    .font(.largeTitle.bold().monospacedDigit())
+                    .font(.system(size: 40, weight: .bold).monospacedDigit())
                     .accessibilityIdentifier("result-score")
-                Text("맞힌 문제 · 정답률 \(Double(attempt.score) / Double(attempt.questions.count), format: .percent.precision(.fractionLength(0)))")
+                Text("맞힌 문제 · 정답률 \(ratio, format: .percent.precision(.fractionLength(0)))")
                     .font(.subheadline)
+                    .foregroundStyle(Color.white.opacity(0.90))
+                StudyProgressBar(
+                    value: Double(attempt.score),
+                    total: Double(max(attempt.questions.count, 1)),
+                    fill: .white,
+                    track: Color.white.opacity(0.24),
+                    height: 8
+                )
             }
-            .studyCard(StudyColor.leaf)
+            .foregroundStyle(.white)
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                LinearGradient(
+                    colors: [StudyColor.button, StudyColor.buttonLip],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                in: RoundedRectangle(cornerRadius: 20)
+            )
+            .shadow(color: StudyColor.buttonLip.opacity(0.20), radius: 8, y: 4)
 
             if attempt.vowelMode == .wordPronunciation || attempt.nounMode != nil {
                 missedReviewButton
             }
 
-            Text("문항별 결과").sectionTitle()
+            Text("문항별 결과").sectionTitle().padding(.top, 4)
             ForEach(attempt.questions.indices, id: \.self) { index in
                 let question = attempt.questions[index]
                 let selection = attempt.answers[index]
                 let wasCorrect = question.correct == selection
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 10) {
                     Label(wasCorrect ? "정답" : "오답",
                           systemImage: wasCorrect ? "checkmark.circle.fill" : "xmark.circle.fill")
-                        .font(.subheadline.bold())
+                        .font(.caption.bold())
                         .foregroundStyle(wasCorrect ? StudyColor.accent : StudyColor.error)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(
+                            wasCorrect ? StudyColor.leaf : StudyColor.errorSurface,
+                            in: Capsule()
+                        )
                     StudyMixedText(value: "\(index + 1). \(question.prompt)", relativeTo: .headline)
                         .font(.headline)
+                        .foregroundStyle(StudyColor.ink)
                     if let hebrew = question.hebrew {
                         let vowelOffset = chapter.id == 2
                             ? Lesson.chapterTwoVowelOffset(prompt: question.prompt, hebrew: hebrew) : nil
-                        HebrewText(value: hebrew, compact: true, highlightVowels: attempt.vowelMode == .wordPronunciation,
+                        HebrewText(value: hebrew, compact: true, fillsWidth: false,
+                                   highlightVowels: attempt.vowelMode == .wordPronunciation,
                                    vowelOffset: vowelOffset, showsStandaloneEnding: attempt.nounMode == .ending)
+                            .foregroundStyle(StudyColor.ink)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(StudyColor.canvas, in: RoundedRectangle(cornerRadius: 10))
                     }
-                    Text("선택한 답").font(.caption).foregroundStyle(.secondary)
-                    AnswerText(value: question.options[selection])
+                    HStack(alignment: .center, spacing: 10) {
+                        Text("선택한 답")
+                            .font(.caption.bold())
+                            .foregroundStyle(StudyColor.muted)
+                        AnswerText(value: question.options[selection], inline: true)
+                            .foregroundStyle(wasCorrect ? StudyColor.accent : StudyColor.error)
+                    }
                     if !wasCorrect {
-                        Text("정답").font(.caption).foregroundStyle(.secondary)
-                        AnswerText(value: question.options[question.correct])
+                        HStack(alignment: .center, spacing: 10) {
+                            Text("정답")
+                                .font(.caption.bold())
+                                .foregroundStyle(StudyColor.muted)
+                            AnswerText(value: question.options[question.correct], inline: true)
+                                .foregroundStyle(StudyColor.accent)
+                        }
                     }
                     StudyMixedText(value: question.explanation, relativeTo: .subheadline)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(StudyColor.muted)
                 }
-                .studyCard()
+                .studyCard(StudyColor.surface, border: wasCorrect ? StudyColor.line : StudyColor.error.opacity(0.3))
             }
 
             if attempt.vowelMode != .wordPronunciation && attempt.nounMode == nil {

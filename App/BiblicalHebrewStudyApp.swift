@@ -221,15 +221,29 @@ struct StudyView: View {
 }
 
 enum StudyColor {
-    static let ink = Color(light: 0x202F2A, dark: 0xECF0E8)
-    static let accent = Color(light: 0x235B45, dark: 0xA9DDBA)
-    static let canvas = Color(light: 0xF7F5EC, dark: 0x151F1B)
-    static let surface = Color(light: 0xFFFDF7, dark: 0x23312A)
-    static let leaf = Color(light: 0xE4EFE0, dark: 0x2D4235)
-    static let line = Color(light: 0xE3E2D3, dark: 0x405047)
-    static let button = Color(light: 0x2F674D, dark: 0x356D50)
-    static let buttonLip = Color(light: 0x194733, dark: 0x1A3728)
+    static let ink = Color(light: 0x1F2D27, dark: 0xECF0E8)
+    static let muted = Color(light: 0x57665F, dark: 0xA4B3AA)
+    static let accent = Color(light: 0x225B44, dark: 0x9ED9B3)
+    static let canvas = Color(light: 0xF7F4EB, dark: 0x141D19)
+    static let surface = Color(light: 0xFFFDF8, dark: 0x1F2C26)
+    static let surfaceSecondary = Color(light: 0xF1EDE2, dark: 0x26352E)
+    static let leaf = Color(light: 0xE5EFE1, dark: 0x283E32)
+    static let line = Color(light: 0xE2DFCF, dark: 0x35463E)
+    static let button = Color(light: 0x285F47, dark: 0x326A4E)
+    static let buttonLip = Color(light: 0x194331, dark: 0x1B3E2C)
     static let error = Color(light: 0x923C32, dark: 0xF3A89E)
+    static let errorSurface = Color(light: 0xFBF0EE, dark: 0x382220)
+    static let warmAccent = Color(light: 0x8A6A2F, dark: 0xD8BC7E)
+    static let warmTint = Color(light: 0xF3ECE0, dark: 0x2A2920)
+}
+
+enum StudyMetrics {
+    static let cardRadius: CGFloat = 18
+    static let controlRadius: CGFloat = 14
+    static let smallRadius: CGFloat = 10
+    static let sectionSpacing: CGFloat = 20
+    static let itemSpacing: CGFloat = 10
+    static let cardPadding: CGFloat = 16
 }
 
 private extension Color {
@@ -246,16 +260,17 @@ private extension Color {
 struct StudyScroll<Content: View>: View {
     var background: Color = StudyColor.canvas
     var horizontalPadding: CGFloat = 20
+    var spacing: CGFloat = StudyMetrics.sectionSpacing
     @ViewBuilder let content: Content
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: spacing) {
                 content
             }
-            .frame(maxWidth: 620)
+            .frame(maxWidth: 640)
             .padding(.horizontal, horizontalPadding)
-            .padding(.vertical, 20)
+            .padding(.vertical, 18)
             .frame(maxWidth: .infinity)
         }
         .background(background.ignoresSafeArea())
@@ -266,6 +281,7 @@ struct HebrewText: View {
     let value: String
     var compact = false
     var centered = false
+    var fillsWidth = true
     var highlightVowels = false
     var vowelOffset: Int?
     var endingStart: Int?
@@ -273,14 +289,19 @@ struct HebrewText: View {
     @ScaledMetric(relativeTo: .title) private var size = 37.0
 
     var body: some View {
-        let pointSize = centered ? size * 1.5 : compact ? size * 0.7 : size
-        text
+        let pointSize = centered ? size * 1.45 : compact ? size * 0.74 : size
+        let base = text
             .font(StudyTypography.hebrewFont.map { .custom($0, fixedSize: pointSize) } ?? .system(size: pointSize))
             .lineSpacing(7)
             .padding(.vertical, 3)
             .multilineTextAlignment(centered ? .center : .leading)
-            .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
             .environment(\.layoutDirection, .rightToLeft)
+
+        if fillsWidth {
+            base.frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
+        } else {
+            base
+        }
     }
 
     private var text: Text {
@@ -369,34 +390,102 @@ struct PrimaryActionLabel: View {
 
 struct RaisedAction: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .foregroundStyle(enabled ? Color.white : StudyColor.ink.opacity(0.65))
-            .background(enabled ? StudyColor.button : StudyColor.line, in: RoundedRectangle(cornerRadius: 14))
-            .offset(y: configuration.isPressed ? 3 : 0)
-            .padding(.bottom, 4)
-            .background(enabled ? StudyColor.buttonLip : StudyColor.line, in: RoundedRectangle(cornerRadius: 14))
+            .foregroundStyle(enabled ? Color.white : StudyColor.muted)
+            .background(
+                enabled ? StudyColor.button : StudyColor.surfaceSecondary,
+                in: RoundedRectangle(cornerRadius: StudyMetrics.controlRadius)
+            )
+            .offset(y: configuration.isPressed && !reduceMotion ? 2 : 0)
+            .padding(.bottom, 3)
+            .background(
+                enabled ? StudyColor.buttonLip : StudyColor.line,
+                in: RoundedRectangle(cornerRadius: StudyMetrics.controlRadius)
+            )
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+struct StudyOptionButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.99 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.1), value: configuration.isPressed)
+    }
+}
+
+struct StudyProgressBar: View {
+    let value: Double
+    let total: Double
+    var fill: Color = StudyColor.accent
+    var track: Color = StudyColor.line.opacity(0.75)
+    var height: CGFloat = 7
+
+    private var ratio: Double {
+        guard total > 0 else { return 0 }
+        return min(max(value / total, 0), 1)
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                Capsule().fill(track)
+                Capsule()
+                    .fill(fill)
+                    .frame(width: max(ratio > 0 ? height : 0, geometry.size.width * ratio))
+            }
+        }
+        .frame(height: height)
+        .accessibilityHidden(true)
+    }
+}
+
+struct StudyCapsuleBadge: View {
+    let text: String
+    var foreground: Color = StudyColor.accent
+    var background: Color = StudyColor.leaf
+
+    var body: some View {
+        Text(text)
+            .font(.caption.bold().monospacedDigit())
+            .foregroundStyle(foreground)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(background, in: Capsule())
     }
 }
 
 extension View {
-    func studyCard(_ color: Color = StudyColor.surface) -> some View {
+    func studyCard(
+        _ color: Color = StudyColor.surface,
+        border: Color = StudyColor.line,
+        borderWidth: CGFloat = 1,
+        radius: CGFloat = StudyMetrics.cardRadius,
+        padding: CGFloat = StudyMetrics.cardPadding
+    ) -> some View {
         self
-            .padding(16)
+            .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(color, in: RoundedRectangle(cornerRadius: 16))
+            .background(color, in: RoundedRectangle(cornerRadius: radius))
             .overlay {
-                RoundedRectangle(cornerRadius: 16)
-                    .strokeBorder(StudyColor.line, lineWidth: 1)
+                RoundedRectangle(cornerRadius: radius)
+                    .strokeBorder(border, lineWidth: borderWidth)
                     .allowsHitTesting(false)
             }
+            .shadow(color: Color.black.opacity(0.03), radius: 3, y: 1)
     }
 
     func sectionTitle() -> some View {
-        self.font(.title2.bold()).accessibilityAddTraits(.isHeader)
+        self.font(.title3.bold())
+            .foregroundStyle(StudyColor.ink)
+            .accessibilityAddTraits(.isHeader)
     }
 }

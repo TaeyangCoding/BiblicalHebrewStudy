@@ -44,30 +44,44 @@ struct VocabularyScreen: View {
     }
 
     var body: some View {
-        StudyScroll {
+        StudyScroll(spacing: 18) {
             studyActions
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text("학습 범위").sectionTitle()
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .center) {
+                    Text("학습 범위").sectionTitle()
+                    Spacer(minLength: 8)
+                    if filter != .mine { chapterMenu }
+                }
                 scopeFilters
-                if filter != .mine { chapterMenu }
             }
 
             VStack(alignment: .leading, spacing: 12) {
-                Text("단어 목록").sectionTitle()
-                if filter != .basic {
-                    Button {
-                        notice = nil
-                        showingPhotoImport = true
-                    } label: {
-                        Label("사진으로 내 단어 추가", systemImage: "camera")
-                            .frame(minHeight: 44)
+                HStack(alignment: .center) {
+                    Text("단어 목록").sectionTitle()
+                    Spacer(minLength: 8)
+                    if filter != .basic {
+                        Button {
+                            notice = nil
+                            showingPhotoImport = true
+                        } label: {
+                            Label("사진으로 내 단어 추가", systemImage: "camera")
+                                .font(.caption.bold())
+                                .foregroundStyle(StudyColor.accent)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .frame(minHeight: 44)
+                                .background(StudyColor.leaf, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("vocabulary-photo-import")
                     }
-                    .accessibilityIdentifier("vocabulary-photo-import")
                 }
                 if let notice {
                     Text(notice)
                         .font(.subheadline)
+                        .foregroundStyle(StudyColor.accent)
+                        .studyCard(StudyColor.leaf, border: StudyColor.accent.opacity(0.25), padding: 12)
                         .accessibilityIdentifier("vocabulary-personal-notice")
                 }
                 wordList
@@ -103,50 +117,71 @@ struct VocabularyScreen: View {
     private var scopeFilters: some View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-            : AnyLayout(HStackLayout(spacing: 6))
+            : AnyLayout(HStackLayout(spacing: 4))
         return layout {
             ForEach(VocabularyFilter.allCases) { item in
+                let isSelected = filter == item
                 Button {
                     filter = item
                     if item == .mine { chapterFilter = nil }
                     notice = nil
                 } label: {
                     Text(item.label)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.subheadline.weight(isSelected ? .bold : .medium))
                         .multilineTextAlignment(.center)
-                        .padding(.horizontal, 8)
+                        .padding(.horizontal, 10)
                         .padding(.vertical, 6)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .foregroundStyle(filter == item ? StudyColor.accent : StudyColor.ink)
-                        .background(filter == item ? StudyColor.leaf : StudyColor.surface,
-                                    in: RoundedRectangle(cornerRadius: 8))
+                        .foregroundStyle(isSelected ? StudyColor.accent : StudyColor.muted)
+                        .background(
+                            isSelected ? StudyColor.surface : Color.clear,
+                            in: RoundedRectangle(cornerRadius: 10)
+                        )
+                        .shadow(color: isSelected ? Color.black.opacity(0.06) : .clear, radius: 2, y: 1)
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("vocabulary-filter-\(item.rawValue)")
-                .accessibilityAddTraits(filter == item ? .isSelected : [])
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
+        }
+        .padding(4)
+        .background(StudyColor.surfaceSecondary, in: RoundedRectangle(cornerRadius: 13))
+        .overlay {
+            RoundedRectangle(cornerRadius: 13)
+                .strokeBorder(StudyColor.line, lineWidth: 1)
+                .allowsHitTesting(false)
         }
     }
 
     private var wordList: some View {
         let personalWords = personalVocabulary.words
-        return LazyVStack(alignment: .leading, spacing: 12) {
+        return LazyVStack(alignment: .leading, spacing: 10) {
             if filter != .mine {
-                Text("기본 제공").font(.subheadline.bold()).foregroundStyle(.secondary)
+                Text("기본 제공")
+                    .font(.footnote.bold())
+                    .foregroundStyle(StudyColor.muted)
+                    .padding(.leading, 4)
                 ForEach(basicWords) { word in
                     VocabularyRow(word: word, identifier: "vocabulary-row-\(word.id)")
                 }
             }
             if filter != .basic && chapterFilter == nil {
-                Text("내 단어").font(.subheadline.bold()).foregroundStyle(.secondary)
+                Text("내 단어")
+                    .font(.footnote.bold())
+                    .foregroundStyle(StudyColor.muted)
+                    .padding(.top, filter == .all ? 8 : 0)
+                    .padding(.leading, 4)
                 if personalWords.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Label("아직 내 단어가 없습니다", systemImage: "bookmark")
                             .font(.headline)
+                            .foregroundStyle(StudyColor.ink)
                             .accessibilityIdentifier("vocabulary-empty")
                         Text("사진에서 단어를 골라 내 단어 목록에 추가할 수 있습니다.")
-                            .foregroundStyle(.secondary)
+                            .font(.subheadline)
+                            .foregroundStyle(StudyColor.muted)
                     }
+                    .studyCard(StudyColor.surface, padding: 16)
                 }
                 ForEach(personalWords) { word in
                     VocabularyRow(
@@ -169,8 +204,15 @@ struct VocabularyScreen: View {
             }
         } label: {
             Label(chapterFilter.map { "\($0)장 단어" } ?? "모든 장 단어", systemImage: "line.3.horizontal.decrease.circle")
-                .font(.subheadline.weight(.semibold))
+                .font(.caption.bold())
+                .foregroundStyle(StudyColor.accent)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
                 .frame(minHeight: 44)
+                .background(StudyColor.surface, in: Capsule())
+                .overlay {
+                    Capsule().strokeBorder(StudyColor.line, lineWidth: 1)
+                }
         }
         .accessibilityIdentifier("vocabulary-chapter-picker")
     }
@@ -210,10 +252,17 @@ struct VocabularyScreen: View {
     }
 
     private var studyActions: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("\(scopeLabel) · \(words.count)개")
-                .font(.subheadline.bold())
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center) {
+                StudyCapsuleBadge(
+                    text: "\(scopeLabel) · \(words.count)개",
+                    foreground: StudyColor.accent,
+                    background: StudyColor.leaf
+                )
                 .accessibilityIdentifier("vocabulary-scope")
+                Spacer(minLength: 8)
+            }
+
             NavigationLink {
                 VocabularyPracticeScreen(
                     words: words,
@@ -221,32 +270,55 @@ struct VocabularyScreen: View {
                     storedProgress: $storedProgress
                 )
             } label: {
-                PrimaryActionLabel(title: "단어 카드 시작")
+                HStack {
+                    Text("단어 카드 시작")
+                    Spacer(minLength: 8)
+                    Image(systemName: "arrow.right")
+                        .font(.subheadline.weight(.semibold))
+                        .accessibilityHidden(true)
+                }
+                .padding(.horizontal, 16)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .tint(StudyColor.button)
+            .buttonStyle(RaisedAction())
             .disabled(words.isEmpty)
+            .accessibilityLabel("단어 카드 시작")
             .accessibilityIdentifier("vocabulary-practice")
 
-            Divider()
+            Divider().overlay(StudyColor.line)
+
             NavigationLink {
                 VocabularyReviewScreen(
                     studyWords: allWords,
                     storedProgress: $storedProgress
                 )
             } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Label("복습", systemImage: "arrow.clockwise").font(.headline)
+                HStack(spacing: 12) {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(StudyColor.accent)
+                        .frame(width: 36, height: 36)
+                        .background(StudyColor.leaf, in: RoundedRectangle(cornerRadius: 10))
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("복습")
+                            .font(.headline)
+                            .foregroundStyle(StudyColor.ink)
                         Text(reviewCount == 0 ? "연습한 단어가 여기에 모여요" : "학습한 단어 \(reviewCount)개")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(StudyColor.muted)
                     }
                     Spacer()
+                    if reviewCount > 0 {
+                        StudyCapsuleBadge(
+                            text: "\(reviewCount)",
+                            foreground: StudyColor.accent,
+                            background: StudyColor.leaf
+                        )
+                        .accessibilityHidden(true)
+                    }
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(StudyColor.muted)
                         .accessibilityHidden(true)
                 }
                 .frame(minHeight: 48)
@@ -255,6 +327,7 @@ struct VocabularyScreen: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("vocabulary-review")
         }
+        .studyCard(StudyColor.surface, padding: 16)
     }
 }
 
@@ -330,33 +403,45 @@ private struct VocabularyRow: View {
     var delete: (() -> Void)? = nil
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                HStack(alignment: .center, spacing: 10) {
                     if let chapter = word.chapter {
-                        Text("\(chapter)장")
-                            .font(.caption.bold())
-                            .foregroundStyle(StudyColor.accent)
+                        StudyCapsuleBadge(
+                            text: "\(chapter)장",
+                            foreground: StudyColor.accent,
+                            background: StudyColor.leaf
+                        )
                     }
-                    HebrewText(value: word.hebrew, compact: true)
+                    if let rating {
+                        Label(rating.label, systemImage: rating == .needsReview ? "arrow.clockwise" : "checkmark")
+                            .font(.caption.bold())
+                            .foregroundStyle(rating == .needsReview ? StudyColor.error : StudyColor.accent)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 4)
+                            .background(
+                                rating == .needsReview ? StudyColor.errorSurface : StudyColor.leaf,
+                                in: Capsule()
+                            )
+                    }
+                    Spacer(minLength: 6)
+                    HebrewText(value: word.hebrew, compact: true, fillsWidth: false)
+                        .foregroundStyle(StudyColor.ink)
                 }
                 StudyMixedText(value: word.displayedMeaning)
-                    .foregroundStyle(word.meaning.isEmpty ? Color.secondary : StudyColor.ink)
+                    .font(.subheadline)
+                    .foregroundStyle(word.meaning.isEmpty ? StudyColor.muted : StudyColor.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if let rating {
-                    Label(rating.label, systemImage: rating == .needsReview ? "arrow.clockwise" : "checkmark")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(rating == .needsReview ? StudyColor.error : StudyColor.accent)
-                }
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier(identifier)
 
             if let edit, let delete {
-                HStack(spacing: 12) {
+                Divider().overlay(StudyColor.line)
+                HStack(spacing: 10) {
                     Button(action: edit) {
                         Label("수정", systemImage: "pencil")
-                            .frame(minWidth: 64, minHeight: 36)
+                            .frame(minWidth: 68, minHeight: 36)
                     }
                     .buttonStyle(.bordered)
                     .accessibilityLabel("\(word.hebrew) 수정")
@@ -364,7 +449,7 @@ private struct VocabularyRow: View {
 
                     Button(role: .destructive, action: delete) {
                         Label("삭제", systemImage: "trash")
-                            .frame(minWidth: 64, minHeight: 36)
+                            .frame(minWidth: 68, minHeight: 36)
                     }
                     .buttonStyle(.bordered)
                     .accessibilityLabel("\(word.hebrew) 삭제")
@@ -373,9 +458,7 @@ private struct VocabularyRow: View {
                 .font(.subheadline)
             }
         }
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .bottom) { Divider() }
+        .studyCard(StudyColor.surface, padding: 14)
     }
 }
 
@@ -494,47 +577,61 @@ private struct VocabularyPracticeScreen: View {
     }
 
     private func practice(word: VocabularyWord) -> some View {
-        StudyScroll {
+        StudyScroll(spacing: 16) {
             VStack(alignment: .leading, spacing: 8) {
-                Text("\(answered + 1) / \(words.count)")
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .accessibilityLabel("\(words.count)장 중 \(answered + 1)번째 카드")
-                    .accessibilityIdentifier("vocabulary-session-position")
-                ProgressView(value: Double(answered + 1), total: Double(words.count))
-                    .accessibilityHidden(true)
+                HStack {
+                    Text(revealed ? "뜻과 발음 확인" : "뜻을 먼저 떠올려 보세요")
+                        .font(.subheadline)
+                        .foregroundStyle(StudyColor.muted)
+                    Spacer(minLength: 8)
+                    Text("\(answered + 1) / \(words.count)")
+                        .font(.caption.bold().monospacedDigit())
+                        .foregroundStyle(StudyColor.accent)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(StudyColor.leaf, in: Capsule())
+                        .accessibilityLabel("\(words.count)장 중 \(answered + 1)번째 카드")
+                        .accessibilityIdentifier("vocabulary-session-position")
+                }
+                StudyProgressBar(value: Double(answered + 1), total: Double(words.count), height: 6)
             }
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 16) {
                 HebrewText(value: word.hebrew, centered: true)
+                    .foregroundStyle(StudyColor.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.vertical, 24)
+                    .padding(.vertical, revealed ? 12 : 34)
                     .accessibilityIdentifier("vocabulary-session-word")
                 if revealed {
-                    Divider()
+                    Divider().overlay(StudyColor.accent.opacity(0.22))
                     StudyMixedText(value: word.displayedMeaning, relativeTo: .title3)
-                        .font(.title3.weight(.semibold))
+                        .font(.title3.bold())
+                        .foregroundStyle(StudyColor.ink)
                         .accessibilityFocused($meaningFocused)
                         .accessibilityIdentifier("vocabulary-session-meaning")
                         .onAppear { meaningFocused = true }
                     pronunciation(word)
                 }
             }
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(revealed ? StudyColor.leaf : StudyColor.surface, in: RoundedRectangle(cornerRadius: 18))
-            .overlay {
-                RoundedRectangle(cornerRadius: 18).strokeBorder(StudyColor.line)
-                    .accessibilityHidden(true)
-            }
+            .frame(maxWidth: .infinity, minHeight: 220, alignment: .leading)
+            .studyCard(
+                revealed ? StudyColor.leaf : StudyColor.surface,
+                border: revealed ? StudyColor.accent.opacity(0.35) : StudyColor.line,
+                radius: 20,
+                padding: 22
+            )
         }
         .id(answered)
+        .sensoryFeedback(.selection, trigger: revealed)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            cardActions
-                .frame(maxWidth: 620)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity)
-                .background(StudyColor.canvas)
+            VStack(spacing: 0) {
+                Divider().overlay(StudyColor.line)
+                cardActions
+                    .frame(maxWidth: 640)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity)
+            }
+            .background(StudyColor.canvas)
         }
     }
 
@@ -546,12 +643,15 @@ private struct VocabularyPracticeScreen: View {
                 : AnyLayout(HStackLayout(spacing: 10))
             layout {
                 Button { advance(.needsReview) } label: {
-                    Text("다시 볼게요").frame(maxWidth: .infinity, minHeight: 30)
+                    Text("다시 볼게요")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 34)
                 }
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier("vocabulary-again")
                 Button { advance(.remembered) } label: {
                     PrimaryActionLabel(title: "기억했어요")
+                        .font(.headline)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(StudyColor.button)
@@ -559,13 +659,9 @@ private struct VocabularyPracticeScreen: View {
             }
             .controlSize(.large)
         } else {
-            Button { revealed = true } label: {
-                PrimaryActionLabel(title: "답 보기")
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .tint(StudyColor.button)
-            .accessibilityIdentifier("vocabulary-reveal")
+            Button("답 보기") { revealed = true }
+                .buttonStyle(RaisedAction())
+                .accessibilityIdentifier("vocabulary-reveal")
         }
     }
 
@@ -578,12 +674,13 @@ private struct VocabularyPracticeScreen: View {
             if let hangul {
                 Text("한글 읽기 \(hangul)")
                     .font(.body.weight(.semibold))
+                    .foregroundStyle(StudyColor.ink)
                     .accessibilityIdentifier("vocabulary-pronunciation-hangul")
             }
             if let reading {
                 Text("로마자 읽기 \(reading)")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(StudyColor.muted)
                     .accessibilityIdentifier("vocabulary-pronunciation-reading")
             }
             if let voice {
@@ -595,15 +692,20 @@ private struct VocabularyPracticeScreen: View {
                     speaker.speak(utterance)
                 } label: {
                     Label("현대 히브리어로 듣기", systemImage: "speaker.wave.2")
+                        .font(.subheadline.weight(.semibold))
                         .frame(minHeight: 44)
                 }
+                .buttonStyle(.bordered)
                 .accessibilityIdentifier("vocabulary-pronunciation-audio")
             } else {
                 Text("이 기기에는 히브리어 음성이 없습니다.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(StudyColor.muted)
             }
         }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(StudyColor.surface, in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func advance(_ rating: VocabularyRating) {
