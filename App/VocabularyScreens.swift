@@ -12,13 +12,14 @@ struct VocabularyScreen: View {
     @State private var wordBeingEdited: VocabularyWord?
     @State private var wordBeingDeleted: VocabularyWord?
     @State private var notice: String?
+    @State private var personalReadFailed = false
 
-    private var personalVocabulary: PersonalVocabulary {
-        PersonalVocabulary(storage: storedPersonalVocabulary)
+    private var personalWords: [VocabularyWord] {
+        (try? PersonalVocabulary(storage: storedPersonalVocabulary))?.words ?? []
     }
 
     private var allWords: [VocabularyWord] {
-        VocabularyWord.starterWords + personalVocabulary.words
+        VocabularyWord.starterWords + personalWords
     }
 
     private var basicWords: [VocabularyWord] {
@@ -30,7 +31,7 @@ struct VocabularyScreen: View {
         switch filter {
         case .all: chapterFilter == nil ? allWords : basicWords
         case .basic: basicWords
-        case .mine: personalVocabulary.words
+        case .mine: personalWords
         }
     }
 
@@ -74,6 +75,7 @@ struct VocabularyScreen: View {
                                 .background(StudyColor.leaf, in: Capsule())
                         }
                         .buttonStyle(.plain)
+                        .disabled(personalReadFailed)
                         .accessibilityIdentifier("vocabulary-photo-import")
                     }
                 }
@@ -84,16 +86,31 @@ struct VocabularyScreen: View {
                         .studyCard(StudyColor.leaf, border: StudyColor.accent.opacity(0.25), padding: 12)
                         .accessibilityIdentifier("vocabulary-personal-notice")
                 }
-                wordList
+                if filter != .basic, personalReadFailed {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("내 단어를 읽지 못했습니다.")
+                            .sectionTitle()
+                            .accessibilityIdentifier("vocabulary-personal-read-error")
+                        Text("저장된 원본을 그대로 보관했습니다.")
+                            .foregroundStyle(.secondary)
+                        Button("다시 시도", action: checkPersonalStorage)
+                            .buttonStyle(RaisedAction())
+                            .accessibilityIdentifier("vocabulary-personal-retry")
+                    }
+                    .studyCard()
+                }
+                if filter != .mine || !personalReadFailed { wordList }
             }
         }
         .navigationTitle("단어")
+        .onAppear(perform: checkPersonalStorage)
+        .onChange(of: storedPersonalVocabulary) { _, _ in checkPersonalStorage() }
         .fullScreenCover(isPresented: $showingPhotoImport) {
             VocabularyPhotoScreen(onAdd: add)
         }
         .sheet(item: $wordBeingEdited) { word in
             PersonalWordEditor(word: word) { hebrew, meaning in
-                var vocabulary = personalVocabulary
+                var vocabulary = try PersonalVocabulary(storage: storedPersonalVocabulary)
                 try vocabulary.update(word.id, hebrew: hebrew, meaning: meaning)
                 storedPersonalVocabulary = try vocabulary.encoded()
             }
@@ -154,7 +171,7 @@ struct VocabularyScreen: View {
     }
 
     private var wordList: some View {
-        let personalWords = personalVocabulary.words
+        let personalWords = self.personalWords
         return LazyVStack(alignment: .leading, spacing: 10) {
             if filter != .mine {
                 Text("기본 제공")
@@ -218,9 +235,9 @@ struct VocabularyScreen: View {
     }
 
     private func add(_ drafts: [VocabularyDraft]) {
-        var vocabulary = personalVocabulary
-        let added = vocabulary.add(drafts)
         do {
+            var vocabulary = try PersonalVocabulary(storage: storedPersonalVocabulary)
+            let added = vocabulary.add(drafts)
             if added > 0 {
                 storedPersonalVocabulary = try vocabulary.encoded()
                 let skipped = drafts.count - added
@@ -238,9 +255,9 @@ struct VocabularyScreen: View {
     }
 
     private func delete(_ word: VocabularyWord) {
-        var vocabulary = personalVocabulary
-        vocabulary.remove(word.id)
         do {
+            var vocabulary = try PersonalVocabulary(storage: storedPersonalVocabulary)
+            vocabulary.remove(word.id)
             storedPersonalVocabulary = try vocabulary.encoded()
             if let progress = VocabularyProgress(storage: storedProgress).storageByRemoving(word.id) {
                 storedProgress = progress
@@ -249,6 +266,10 @@ struct VocabularyScreen: View {
         } catch {
             notice = "단어를 삭제하지 못했습니다. 다시 시도해 주세요."
         }
+    }
+
+    private func checkPersonalStorage() {
+        personalReadFailed = (try? PersonalVocabulary(storage: storedPersonalVocabulary)) == nil
     }
 
     private var studyActions: some View {

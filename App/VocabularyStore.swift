@@ -12,8 +12,8 @@ struct VocabularyWord: Identifiable, Codable, Hashable {
 struct PersonalVocabulary {
     private(set) var words: [VocabularyWord]
 
-    init(storage: Data) {
-        words = (try? JSONDecoder().decode([VocabularyWord].self, from: storage)) ?? []
+    init(storage: Data) throws {
+        words = storage.isEmpty ? [] : try JSONDecoder().decode([VocabularyWord].self, from: storage)
     }
 
     mutating func add(_ drafts: [VocabularyDraft]) -> Int {
