@@ -50,6 +50,7 @@ enum StudyRoute: Hashable {
     case vowelRecall
     case vowelWriting
     case results(Attempt)
+    case history
     case support
     case notice(StudyNotice)
 }
@@ -63,9 +64,10 @@ struct StudyView: View {
     @State private var tab: StudyTab = .home
     @State private var homePath: [StudyRoute] = []
     @State private var grammarPath: [StudyRoute] = []
+    @State private var historySaveFailed = false
 
     private var attempts: [Attempt] {
-        (try? JSONDecoder().decode([Attempt].self, from: storedAttempts)) ?? []
+        (try? Attempt.history(from: storedAttempts)) ?? []
     }
 
     private var latestAttempts: [Chapter.ID: Attempt] {
@@ -98,6 +100,11 @@ struct StudyView: View {
         }
         .tint(StudyColor.accent)
         .foregroundStyle(StudyColor.ink)
+        .alert("학습 기록을 저장하지 못했습니다.", isPresented: $historySaveFailed) {
+            Button("확인", role: .cancel) {}
+        } message: {
+            Text("이번 결과는 볼 수 있습니다. 이전 기록은 보존했습니다.")
+        }
     }
 
     private func stack<Content: View>(
@@ -179,6 +186,8 @@ struct StudyView: View {
                     path.wrappedValue = Array(path.wrappedValue.dropLast()) + [.practiceReview(attempt)]
                 })
             }
+        case .history:
+            GrammarHistoryScreen(storedAttempts: $storedAttempts)
         case .support:
             StudySupportScreen()
         case .notice(let notice):
@@ -204,9 +213,13 @@ struct StudyView: View {
         } else {
             isReview = false
         }
-        guard currentRoute == practiceRoute(for: attempt) || isReview,
-              let encoded = try? JSONEncoder().encode([attempt] + attempts) else { return }
-        storedAttempts = encoded
+        guard currentRoute == practiceRoute(for: attempt) || isReview else { return }
+        do {
+            let previous = try Attempt.history(from: storedAttempts)
+            storedAttempts = try JSONEncoder().encode([attempt] + previous)
+        } catch {
+            historySaveFailed = true
+        }
         path.wrappedValue = Array(path.wrappedValue.dropLast()) + [.results(attempt)]
     }
 

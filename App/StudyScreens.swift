@@ -38,6 +38,12 @@ struct HomeScreen: View {
 
             HomeVerse()
             learningPanel
+            NavigationLink(value: StudyRoute.history) {
+                Label("학습 기록", systemImage: "clock.arrow.circlepath")
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            }
+            .studyCard()
+            .accessibilityIdentifier("grammar-history")
             supportCard
                 .padding(.bottom, 8)
         }
@@ -168,6 +174,63 @@ struct HomeScreen: View {
                 .allowsHitTesting(false)
         }
         .shadow(color: Color.black.opacity(0.03), radius: 3, y: 1)
+    }
+}
+
+struct GrammarHistoryScreen: View {
+    @Binding var storedAttempts: Data
+    @State private var history: Result<[Attempt], Error>?
+
+    var body: some View {
+        StudyScroll {
+            switch history {
+            case .none:
+                ProgressView("학습 기록을 읽는 중")
+            case .failure:
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("학습 기록을 읽지 못했습니다.")
+                        .sectionTitle()
+                        .accessibilityIdentifier("grammar-history-error")
+                    Button("다시 시도", action: reload)
+                        .buttonStyle(RaisedAction())
+                        .accessibilityIdentifier("grammar-history-retry")
+                }
+                .studyCard()
+            case .success(let attempts):
+                if attempts.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("아직 학습 기록이 없습니다.")
+                            .sectionTitle()
+                            .accessibilityIdentifier("grammar-history-empty")
+                        if let first = Part.availableChapters.first {
+                            NavigationLink("첫 주제 학습하기", value: StudyRoute.chapter(first.id))
+                                .buttonStyle(RaisedAction())
+                        }
+                    }
+                    .studyCard()
+                }
+                ForEach(attempts) { attempt in
+                    if let chapter = Part.chapters.first(where: { $0.id == attempt.chapter }) {
+                        NavigationLink(value: StudyRoute.results(attempt)) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(chapter.label).font(.headline)
+                                Text(attempt.date, format: .dateTime.year().month().day().hour().minute())
+                                Text("정답 \(attempt.score) / \(attempt.questions.count)")
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        }
+                        .studyCard()
+                        .accessibilityIdentifier("grammar-history-result")
+                    }
+                }
+            }
+        }
+        .navigationTitle("학습 기록")
+        .onAppear(perform: reload)
+    }
+
+    private func reload() {
+        history = Result { try Attempt.history(from: storedAttempts) }
     }
 }
 

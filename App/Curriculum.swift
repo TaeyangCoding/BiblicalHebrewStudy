@@ -437,6 +437,11 @@ enum WordPronunciationQuiz {
 }
 
 struct Attempt: Codable, Hashable, Identifiable {
+    static func history(from data: Data) throws -> [Self] {
+        guard !data.isEmpty else { return [] }
+        return try JSONDecoder().decode([Self].self, from: data)
+    }
+
     let id: UUID
     let chapter: Int
     let date: Date
