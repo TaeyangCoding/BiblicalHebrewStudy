@@ -102,8 +102,8 @@ enum VocabularyRating: String, Codable {
 struct VocabularyProgress: Codable {
     private(set) var ratings: [VocabularyWord.ID: VocabularyRating] = [:]
 
-    init(storage: Data) {
-        self = (try? JSONDecoder().decode(Self.self, from: storage)) ?? Self()
+    init(storage: Data) throws {
+        self = storage.isEmpty ? Self() : try JSONDecoder().decode(Self.self, from: storage)
     }
 
     private init() {}

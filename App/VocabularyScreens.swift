@@ -40,8 +40,8 @@ struct VocabularyScreen: View {
         return filter == .all ? "전체 단어" : filter.label
     }
 
-    private var reviewCount: Int {
-        VocabularyProgress(storage: storedProgress).reviewWords(from: allWords).count
+    private var reviewCount: Int? {
+        (try? VocabularyProgress(storage: storedProgress))?.reviewWords(from: allWords).count
     }
 
     var body: some View {
@@ -258,10 +258,14 @@ struct VocabularyScreen: View {
         do {
             var vocabulary = try PersonalVocabulary(storage: storedPersonalVocabulary)
             vocabulary.remove(word.id)
-            storedPersonalVocabulary = try vocabulary.encoded()
-            if let progress = VocabularyProgress(storage: storedProgress).storageByRemoving(word.id) {
-                storedProgress = progress
+            let progress = try VocabularyProgress(storage: storedProgress)
+            guard let updatedProgress = progress.storageByRemoving(word.id) else {
+                notice = "복습 기록을 저장하지 못했습니다. 다시 시도해 주세요."
+                return
             }
+            let updatedVocabulary = try vocabulary.encoded()
+            storedPersonalVocabulary = updatedVocabulary
+            storedProgress = updatedProgress
             notice = "‘\(word.hebrew)’ 항목을 삭제했습니다."
         } catch {
             notice = "단어를 삭제하지 못했습니다. 다시 시도해 주세요."
@@ -273,7 +277,10 @@ struct VocabularyScreen: View {
     }
 
     private var studyActions: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        let count = reviewCount
+        let reviewDescription = count.map { $0 == 0 ? "연습한 단어가 여기에 모여요" : "학습한 단어 \($0)개" }
+            ?? "복습 기록을 읽지 못했습니다."
+        return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center) {
                 StudyCapsuleBadge(
                     text: "\(scopeLabel) · \(words.count)개",
@@ -324,14 +331,14 @@ struct VocabularyScreen: View {
                         Text("복습")
                             .font(.headline)
                             .foregroundStyle(StudyColor.ink)
-                        Text(reviewCount == 0 ? "연습한 단어가 여기에 모여요" : "학습한 단어 \(reviewCount)개")
+                        Text(reviewDescription)
                             .font(.subheadline)
                             .foregroundStyle(StudyColor.muted)
                     }
                     Spacer()
-                    if reviewCount > 0 {
+                    if let count, count > 0 {
                         StudyCapsuleBadge(
-                            text: "\(reviewCount)",
+                            text: "\(count)",
                             foreground: StudyColor.accent,
                             background: StudyColor.leaf
                         )
@@ -369,50 +376,80 @@ private enum VocabularyFilter: String, CaseIterable, Identifiable {
 private struct VocabularyReviewScreen: View {
     let studyWords: [VocabularyWord]
     @Binding var storedProgress: Data
+    @State private var loadedProgress: Result<VocabularyProgress, Error>?
 
     var body: some View {
-        let progress = VocabularyProgress(storage: storedProgress)
-        let words = progress.reviewWords(from: studyWords)
         StudyScroll {
-            if words.isEmpty {
+            switch loadedProgress {
+            case .none:
+                ProgressView("복습 기록을 읽는 중")
+            case .success(let progress):
+                reviewContent(progress)
+            case .failure:
                 VStack(alignment: .leading, spacing: 12) {
-                    Label("복습할 단어가 없습니다", systemImage: "arrow.clockwise")
+                    Label("복습 기록을 읽지 못했습니다.", systemImage: "exclamationmark.circle")
                         .sectionTitle()
-                        .accessibilityIdentifier("vocabulary-review-empty")
-                    Text("암기 연습에서 답을 표시한 단어가 여기에 나타납니다.")
+                        .accessibilityIdentifier("vocabulary-review-error")
+                    Text("기존 기록은 그대로 보관했습니다. 다시 읽어 보세요.")
                         .foregroundStyle(.secondary)
+                    Button("다시 시도", action: reload)
+                        .buttonStyle(RaisedAction())
+                        .accessibilityIdentifier("vocabulary-review-retry")
                 }
                 .studyCard()
-            } else {
-                Text("학습한 단어 복습").sectionTitle()
-            }
-
-            if !studyWords.isEmpty {
-                NavigationLink(words.isEmpty ? "단어 암기 연습 시작" : "복습 시작") {
-                    VocabularyPracticeScreen(
-                        words: words.isEmpty ? studyWords : words,
-                        returnLabel: "복습 목록으로",
-                        storedProgress: $storedProgress
-                    )
-                }
-                .buttonStyle(RaisedAction())
-                .accessibilityIdentifier("vocabulary-review-start")
-            }
-
-            if !words.isEmpty {
-                LazyVStack(spacing: 12) {
-                    ForEach(words) { word in
-                        VocabularyRow(
-                            word: word,
-                            rating: progress.ratings[word.id],
-                            identifier: "vocabulary-review-row-\(word.id)"
-                        )
-                    }
-                }
             }
         }
         .navigationTitle("단어 복습")
         .toolbar(.hidden, for: .tabBar)
+        .onAppear(perform: reload)
+        .onChange(of: storedProgress) { _, _ in
+            if case .success = loadedProgress { reload() }
+        }
+    }
+
+    private func reload() {
+        loadedProgress = Result { try VocabularyProgress(storage: storedProgress) }
+    }
+
+    @ViewBuilder
+    private func reviewContent(_ progress: VocabularyProgress) -> some View {
+        let words = progress.reviewWords(from: studyWords)
+        if words.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                Label("복습할 단어가 없습니다", systemImage: "arrow.clockwise")
+                    .sectionTitle()
+                    .accessibilityIdentifier("vocabulary-review-empty")
+                Text("암기 연습에서 답을 표시한 단어가 여기에 나타납니다.")
+                    .foregroundStyle(.secondary)
+            }
+            .studyCard()
+        } else {
+            Text("학습한 단어 복습").sectionTitle()
+        }
+
+        if !studyWords.isEmpty {
+            NavigationLink(words.isEmpty ? "단어 암기 연습 시작" : "복습 시작") {
+                VocabularyPracticeScreen(
+                    words: words.isEmpty ? studyWords : words,
+                    returnLabel: "복습 목록으로",
+                    storedProgress: $storedProgress
+                )
+            }
+            .buttonStyle(RaisedAction())
+            .accessibilityIdentifier("vocabulary-review-start")
+        }
+
+        if !words.isEmpty {
+            LazyVStack(spacing: 12) {
+                ForEach(words) { word in
+                    VocabularyRow(
+                        word: word,
+                        rating: progress.ratings[word.id],
+                        identifier: "vocabulary-review-row-\(word.id)"
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -571,6 +608,7 @@ private struct VocabularyPracticeScreen: View {
     @State private var remembered = 0
     @State private var revealed = false
     @State private var speaker = AVSpeechSynthesizer()
+    @State private var progressSaveFailed = false
 
     init(words: [VocabularyWord], returnLabel: String, storedProgress: Binding<Data>) {
         // A review can change its own ordering, so keep its initial cards for this session.
@@ -594,6 +632,11 @@ private struct VocabularyPracticeScreen: View {
         .onDisappear { speaker.stopSpeaking(at: .immediate) }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { speaker.stopSpeaking(at: .immediate) }
+        }
+        .alert("학습 기록을 저장하지 못했습니다.", isPresented: $progressSaveFailed) {
+            Button("확인", role: .cancel) {}
+        } message: {
+            Text("기존 기록은 그대로 보관했습니다. 다시 시도해 주세요.")
         }
     }
 
@@ -731,10 +774,12 @@ private struct VocabularyPracticeScreen: View {
 
     private func advance(_ rating: VocabularyRating) {
         guard revealed, words.indices.contains(answered) else { return }
-        let progress = VocabularyProgress(storage: storedProgress)
-        if let updated = progress.storageByRecording(rating, for: words[answered]) {
-            storedProgress = updated
+        guard let progress = try? VocabularyProgress(storage: storedProgress),
+              let updated = progress.storageByRecording(rating, for: words[answered]) else {
+            progressSaveFailed = true
+            return
         }
+        storedProgress = updated
         if rating == .remembered { remembered += 1 }
         revealed = false
         meaningFocused = false
