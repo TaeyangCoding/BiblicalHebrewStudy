@@ -2158,9 +2158,30 @@ struct PracticeScreen: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
                 Divider().overlay(StudyColor.line)
-                Button(!isChecked ? "정답 확인" : isLast ? "결과 보기" : "다음 문제") {
-                    guard let selection else { return }
-                    if !isChecked {
+                VStack(spacing: 8) {
+                    if isChecked {
+                        Button(isLast ? "결과 보기" : "다음 문제") {
+                            guard isChecked, let selection else { return }
+                            speech?.stop()
+                            let updated = answers + [selection]
+                            if isLast {
+                                submit(Attempt(chapter: chapter.id, answers: updated, questions: questions,
+                                               alphabetMode: alphabetMode, alphabetGroup: alphabetGroup, vowelMode: vowelMode,
+                                               nounMode: nounMode))
+                            } else {
+                                answers = updated
+                                self.selection = nil
+                                isChecked = false
+                                playedQuestion = false
+                                questionIndex += 1
+                            }
+                        }
+                        .buttonStyle(RaisedAction())
+                        .accessibilityIdentifier("continue-answer")
+                    }
+
+                    Button("정답 확인") {
+                        guard !isChecked, let selection else { return }
                         speech?.stop()
                         isChecked = true
                         if selection == question.correct {
@@ -2170,25 +2191,11 @@ struct PracticeScreen: View {
                         }
                         let outcome = selection == question.correct ? "정답" : "오답"
                         AccessibilityNotification.Announcement("\(outcome). \(question.explanation)").post()
-                        return
                     }
-                    speech?.stop()
-                    let updated = answers + [selection]
-                    if isLast {
-                        submit(Attempt(chapter: chapter.id, answers: updated, questions: questions,
-                                       alphabetMode: alphabetMode, alphabetGroup: alphabetGroup, vowelMode: vowelMode,
-                                       nounMode: nounMode))
-                    } else {
-                        answers = updated
-                        self.selection = nil
-                        isChecked = false
-                        playedQuestion = false
-                        questionIndex += 1
-                    }
+                    .buttonStyle(RaisedAction())
+                    .disabled(selection == nil || isChecked)
+                    .accessibilityIdentifier("submit-answer")
                 }
-                .buttonStyle(RaisedAction())
-                .disabled(selection == nil)
-                .accessibilityIdentifier("submit-answer")
                 .padding(.horizontal, 20)
                 .padding(.vertical, 10)
             }

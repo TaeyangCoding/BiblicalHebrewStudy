@@ -34,9 +34,11 @@ final class StudyFlowTests: XCTestCase {
             XCTAssertTrue(feedback.label.hasPrefix(index == 4 ? "오답" : "정답"))
             XCTAssertFalse(option.isEnabled)
             XCTAssertEqual(submit.frame, frame)
-            XCTAssertEqual(submit.label, index == 4 ? "결과 보기" : "다음 문제")
+            XCTAssertFalse(submit.isEnabled)
+            let nextQuestion = element("continue-answer", in: app)
+            XCTAssertEqual(nextQuestion.label, index == 4 ? "결과 보기" : "다음 문제")
             if index == 0 { attachScreenshot(of: app, named: "문법 문제 · 정답과 해설") }
-            submit.tap()
+            nextQuestion.tap()
         }
         let score = element("result-score", in: app)
         XCTAssertTrue(score.waitForExistence(timeout: 5))
@@ -418,7 +420,7 @@ final class StudyFlowTests: XCTestCase {
                 XCTAssertTrue(feedback.label.contains("물러서라"))
             }
             if feedback.label.hasPrefix("정답") { correctCount += 1 }
-            submit.tap()
+            element("continue-answer", in: app).tap()
         }
 
         let score = element("result-score", in: app)
@@ -543,7 +545,7 @@ final class StudyFlowTests: XCTestCase {
                 try reveal(element("option-0", in: app), in: app).tap()
                 submit.tap()
                 XCTAssertTrue(element("alphabet-feedback", in: app).waitForExistence(timeout: 5))
-                submit.tap()
+                element("continue-answer", in: app).tap()
             }
             let score = element("result-score", in: app)
             XCTAssertTrue(score.waitForExistence(timeout: 5))
@@ -592,7 +594,7 @@ final class StudyFlowTests: XCTestCase {
 
             try reveal(element("option-\(selection)", in: app), in: app).tap()
             try reveal(submit, in: app).tap()
-            submit.tap()
+            element("continue-answer", in: app).tap()
         }
 
         let score = element("result-score", in: app)
@@ -688,7 +690,7 @@ final class StudyFlowTests: XCTestCase {
                     try reveal(element("option-\(answer)", in: app), in: app).tap()
                     let submit = try reveal(element("submit-answer", in: app), in: app)
                     submit.tap()
-                    submit.tap()
+                    element("continue-answer", in: app).tap()
                 }
 
                 let score = element("result-score", in: app)
@@ -753,7 +755,7 @@ final class StudyFlowTests: XCTestCase {
             submit.tap()
             XCTAssertTrue(feedback.label.hasPrefix(index == 0 ? "오답" : "정답"))
             if index == 0 { attachScreenshot(of: app, named: "4장 · 어미 문제") }
-            submit.tap()
+            element("continue-answer", in: app).tap()
         }
         XCTAssertEqual(element("result-score", in: app).label.replacingOccurrences(of: " ", with: ""), "9/10")
         try reveal(element("review-missed", in: app), in: app).tap()
@@ -763,7 +765,7 @@ final class StudyFlowTests: XCTestCase {
         let options = (0..<4).map { element("option-\($0)", in: app) }
         try XCTUnwrap(options.first { $0.label == answer }).tap()
         submit.tap()
-        submit.tap()
+        element("continue-answer", in: app).tap()
         XCTAssertEqual(element("result-score", in: app).label.replacingOccurrences(of: " ", with: ""), "1/1")
         try reveal(element("retry-practice", in: app), in: app).tap()
         XCTAssertTrue(app.staticTexts["문제 1 / 10"].exists)
@@ -803,7 +805,7 @@ final class StudyFlowTests: XCTestCase {
             submit.tap()
             XCTAssertTrue(feedback.label.hasPrefix("정답"))
             if index == 0 { attachScreenshot(of: app, named: "4장 · 쌍수 문제") }
-            submit.tap()
+            element("continue-answer", in: app).tap()
         }
         XCTAssertEqual(element("result-score", in: app).label.replacingOccurrences(of: " ", with: ""), "10/10")
         try reveal(element("retry-practice", in: app), in: app).tap()
