@@ -6,13 +6,28 @@ import Tesseract
 struct VocabularyDraft: Identifiable, Hashable {
     let id: UUID
     var hebrew: String
-    var meaning: String
 
-    init(id: UUID = UUID(), hebrew: String, meaning: String = "") {
+    // A typed (or deliberately cleared) meaning overrides the OCR suggestion.
+    // Until then, derive it from the current spelling, not the original OCR spelling.
+    private var manualMeaning: String? = nil
+
+    var meaning: String {
+        get {
+            if let manualMeaning { return manualMeaning }
+            let spelling = hebrew.trimmingCharacters(in: .whitespacesAndNewlines)
+                .precomposedStringWithCanonicalMapping
+            guard let matches = Self.starterWordsBySpelling[spelling], matches.count == 1 else { return "" }
+            return matches[0].meaning
+        }
+        set { manualMeaning = newValue }
+    }
+
+    init(id: UUID = UUID(), hebrew: String) {
         self.id = id
         self.hebrew = hebrew
-        self.meaning = meaning
     }
+
+    private static let starterWordsBySpelling = Dictionary(grouping: VocabularyWord.starterWords, by: \.hebrew)
 }
 
 enum HebrewPhotoRecognizer {
@@ -82,13 +97,11 @@ enum HebrewPhotoRecognizer {
         let marks = CharacterSet(charactersIn: "\u{0591}"..."\u{05BD}")
             .union(CharacterSet(charactersIn: "\u{05BF}\u{05C1}\u{05C2}\u{05C4}\u{05C5}\u{05C7}"))
         let candidates = normalized.components(separatedBy: separators.union(marks).inverted)
-        let knownWords = Dictionary(grouping: VocabularyWord.starterWords, by: \.hebrew)
         var seen = Set<String>()
         return candidates.compactMap { candidate in
             let spelling = String(candidate.unicodeScalars.drop(while: { marks.contains($0) })).precomposedStringWithCanonicalMapping
             guard !spelling.isEmpty, seen.insert(spelling).inserted else { return nil }
-            let exactMatches = knownWords[spelling] ?? []
-            return VocabularyDraft(hebrew: spelling, meaning: exactMatches.count == 1 ? exactMatches[0].meaning : "")
+            return VocabularyDraft(hebrew: spelling)
         }
     }
 
